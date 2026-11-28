@@ -70,7 +70,7 @@ GitHub 面板的 token 只留在分頁記憶體。既有遠端檔案須先讀入
 
 ## 在 VPS 上自架工作區與 Wisp
 
-這套 Compose 使用兩個容器。`web` 用 Caddy 提供工作區、教學、Demo 與 HTTPS，並將同網域的 `/wisp/` 轉送到 `wisp`。Alpine、Node.js 和 AI CLI 仍在訪客的瀏覽器執行。VPS 提供檔案與連外中繼。編輯器掛載的本機資料夾屬於開啟網頁的那台電腦。
+Compose 包含三個服務。`web` 用 Caddy 提供開發工作區、教學、Demo 與 HTTPS，將 `/wisp/` 轉送到 `wisp`，將 `/research/` 轉送到 `research`。開發工作區的 Alpine、Node.js 和 AI CLI 在訪客的瀏覽器執行。研究頁的 Pi 在 VPS 執行。編輯器掛載的本機資料夾屬於開啟網頁的那台電腦。
 
 1. 準備有 Docker Engine 與 Compose v2 的 VPS。將網域的 A 記錄指向 VPS，有配置 IPv6 才設定 AAAA。讓 TCP 80、443 對外可達，供 Caddy 取得憑證和提供 HTTPS。
 2. 在 VPS 取得專案、建立設定，並產生登入密碼的 bcrypt 雜湊。最後一行會提示你輸入密碼。
@@ -161,7 +161,7 @@ npm run dev
 
 ## 驗證與來源
 
-測試用 ARM64 客體完成檔案編輯、HTTP 讀回、Node 與 npm 執行、Git 提交、重開機後讀回網站與提交紀錄。另經開發環境的 HTTPS 代理，使用正常 TLS 驗證複製了 GitHub 公開儲存庫。四個 AI CLI 均有原生啟動測試，Codex 和 Antigravity 到達登入選單，OpenCode 的客體服務回傳 HTTP 200。GitHub Pages 已完成正式部署。VPS 版的 Compose 測試會啟動兩個容器，從 Chromium 工作區裡執行 npm 連線檢查。模型登入後的對話仍需另行驗證。
+測試用 ARM64 客體完成檔案編輯、HTTP 讀回、Node 與 npm 執行、Git 提交、重開機後讀回網站與提交紀錄。另經開發環境的 HTTPS 代理，使用正常 TLS 驗證複製了 GitHub 公開儲存庫。四個 AI CLI 均有原生啟動測試，Codex 和 Antigravity 到達登入選單，OpenCode 的客體服務回傳 HTTP 200。GitHub Pages 已完成正式部署。VPS 版的 Compose 測試會啟動三個服務，從 Chromium 工作區裡執行 npm 連線檢查。模型登入後的對話仍需另行驗證。
 
 [unkernel 固定版本](https://github.com/pithings/unkernel/releases/tag/v0.2.0-261127-3b71fa5) 提供核心與映像。[darkhttpd](https://github.com/emikulic/darkhttpd/tree/v1.16) 提供專案靜態伺服器。授權檔隨資產附上。開發工具包、glibc 相容層及靜態伺服器的重建入口分別是 `scripts/fetch-pack.py`、`scripts/rebuild-glibc.mjs`、`scripts/rebuild-httpd.sh`。
 
