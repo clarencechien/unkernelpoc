@@ -1,0 +1,6 @@
+wisp-python==0.11.0
+websockets==15.0.1
+asyncudp==0.11.0
+psutil==7.2.2
+python-socks==3.2.2
+uvloop==0.23.0

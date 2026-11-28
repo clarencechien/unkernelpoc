@@ -1,0 +1,10 @@
+**
+!package.json
+!package-lock.json
+!public/
+!public/**
+!scripts/
+!scripts/build.mjs
+!docker/
+!docker/web/
+!docker/web/Caddyfile

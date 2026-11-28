@@ -30,7 +30,8 @@ try {
   config = {};
 }
 const ram = [256, 512, 1024, 2048].includes(config.ram) ? config.ram : 512;
-const relay = config.relay || '';
+const localRelay = document.querySelector('meta[name="unlinux-local-relay"]')?.content;
+const relay = config.relay ?? (localRelay ? 'wss://' + location.host + localRelay : '');
 const ed = $('editor');
 let vm,
   ready = false,

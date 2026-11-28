@@ -51,31 +51,33 @@
 
 GitHub 面板的 token 只留在分頁記憶體。既有遠端檔案須先讀入，提交時帶入原始 blob SHA，GitHub 拒絕版本衝突時會顯示錯誤。從終端操作 GitHub 時，使用者可在客體輸入 `gh auth login --hostname github.com --git-protocol https --web`，到外部瀏覽器完成裝置登入，再用 `gh auth setup-git` 配置 Git。終端的登入狀態由各 CLI 儲存在客體磁碟。
 
-**自行提供 Wisp**。在能執行伺服器的主機上安裝上游的 Wisp v1 實作，例如下列 Python 服務。讓 HTTPS 反向代理將允許來源的 WebSocket 請求轉送到該服務，把最終的 `wss://relay.example/wisp/` 填入工作區。GitHub Pages 只託管 IDE 與資產。[Wisp 伺服器文件](https://github.com/MercuryWorkshop/wisp-server-python)
+## 在 VPS 上自架工作區與 Wisp
 
-```sh
-python3 -m venv .venv
-.venv/bin/pip install wisp-python
-.venv/bin/python -m wisp.server --host 127.0.0.1 --port 6001 --block-udp
-```
+這套 Compose 使用兩個容器。`web` 用 Caddy 提供工作區、教學、Demo 與 HTTPS，並將同網域的 `/wisp/` 轉送到 `wisp`。Alpine、Node.js 和 AI CLI 仍在訪客的瀏覽器執行。VPS 提供檔案與連外中繼。編輯器掛載的本機資料夾屬於開啟網頁的那台電腦。
 
-例如 Caddy 可用以下設定提供 TLS 與來源限制。將主機名稱改為自己的網域。Pages 的 Origin 只包含主機名稱，例如 `https://your-account.github.io`。
+1. 準備有 Docker Engine 與 Compose v2 的 VPS。將網域的 A 記錄指向 VPS，有配置 IPv6 才設定 AAAA。讓 TCP 80、443 對外可達，供 Caddy 取得憑證和提供 HTTPS。
+2. 在 VPS 取得專案、建立設定，並產生登入密碼的 bcrypt 雜湊。最後一行會提示你輸入密碼。
 
-```caddy
-relay.example {
-    @workspace {
-        path /wisp/*
-        header Origin https://your-account.github.io
-        header Upgrade websocket
-    }
-    handle @workspace {
-        reverse_proxy 127.0.0.1:6001
-    }
-    handle {
-        respond 403
-    }
-}
-```
+   ```sh
+   git clone https://github.com/clarencechien/unkernelpoc.git
+   cd unkernelpoc
+   cp .env.example .env
+   docker run --rm -it caddy:2-alpine caddy hash-password
+   ```
+
+3. 編輯 `.env`。將 `WORKSPACE_DOMAIN` 設為自己的網域，例如 `dev.example.com`，填入 `WORKSPACE_USER`，再將完整雜湊貼在 `WORKSPACE_PASSWORD_HASH` 的**單引號內**，以保留其中的 `$` 字元。啟動服務。
+
+   ```sh
+   docker compose config -q
+   docker compose up -d --build
+   docker compose ps
+   ```
+
+4. 開啟 `https://dev.example.com/`（換成自己的網域），輸入帳號及原始密碼。第一次開機會自動選用 `wss://dev.example.com/wisp/`。可在齒輪設定查看或改用其他中繼。點 **Node.js / npm → 安裝並開啟終端**，在工作區終端執行 `npm ping --registry=https://registry.npmjs.org/`，看到 `PONG` 即表示客體已透過 VPS 連到 npm。
+
+工作區與 WebSocket 使用相同的登入驗證。中繼只接受這個 VPS 工作區的瀏覽器來源，6001 埠只在 Compose 網路內提供服務。Wisp 使用 TCP，並啟用上游預設的私有及回環位址封鎖。獨立的 GitHub Pages 工作區可在齒輪設定填入它有權使用的其他 Wisp。
+
+查看啟動與憑證紀錄可執行 `docker compose logs --tail=80 web wisp`。更新使用 `git pull --ff-only` 及 `docker compose up -d --build`。停機使用 `docker compose down`，憑證保存在 Caddy 的具名 volume 中。[Wisp 上游專案與授權](https://github.com/MercuryWorkshop/wisp-server-python)
 
 ## 發布到 GitHub Pages
 
@@ -110,7 +112,7 @@ npm run dev
 
 ## 驗證與來源
 
-測試用 ARM64 客體完成檔案編輯、HTTP 讀回、Node 與 npm 執行、Git 提交、重開機後讀回網站與提交紀錄。另經開發環境的 HTTPS 代理，使用正常 TLS 驗證複製了 GitHub 公開儲存庫。四個 AI CLI 均有原生啟動測試，Codex 和 Antigravity 到達登入選單，OpenCode 的客體服務回傳 HTTP 200。GitHub Pages 已完成正式部署；登入後的模型回合與線上 Wisp 端點尚未完成端到端驗證。
+測試用 ARM64 客體完成檔案編輯、HTTP 讀回、Node 與 npm 執行、Git 提交、重開機後讀回網站與提交紀錄。另經開發環境的 HTTPS 代理，使用正常 TLS 驗證複製了 GitHub 公開儲存庫。四個 AI CLI 均有原生啟動測試，Codex 和 Antigravity 到達登入選單，OpenCode 的客體服務回傳 HTTP 200。GitHub Pages 已完成正式部署。VPS 版的 Compose 測試會啟動兩個容器，從 Chromium 工作區裡執行 npm 連線檢查。模型登入後的對話仍需另行驗證。
 
 [unkernel 固定版本](https://github.com/pithings/unkernel/releases/tag/v0.2.0-261127-3b71fa5) 提供核心與映像。[darkhttpd](https://github.com/emikulic/darkhttpd/tree/v1.16) 提供專案靜態伺服器。授權檔隨資產附上。開發工具包、glibc 相容層及靜態伺服器的重建入口分別是 `scripts/fetch-pack.py`、`scripts/rebuild-glibc.mjs`、`scripts/rebuild-httpd.sh`。
 

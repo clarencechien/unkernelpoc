@@ -1,0 +1,24 @@
+{$WORKSPACE_DOMAIN} {
+	basic_auth {
+		{$WORKSPACE_USER} {$WORKSPACE_PASSWORD_HASH}
+	}
+
+	handle /wisp/ {
+		@workspace_socket {
+			header Upgrade websocket
+			expression `{http.request.header.Origin} == "https://" + {http.request.hostport}`
+		}
+		route {
+			reverse_proxy @workspace_socket wisp:6001 {
+				header_up -Authorization
+				header_up -Cookie
+			}
+			respond 403
+		}
+	}
+
+	handle {
+		root * /srv/unlinux
+		file_server
+	}
+}

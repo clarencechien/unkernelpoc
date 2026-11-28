@@ -1,0 +1,50 @@
+name: Test VPS Compose
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'compose.yaml'
+      - '.dockerignore'
+      - 'docker/**'
+      - 'public/app.js'
+      - 'public/index.html'
+      - 'scripts/build.mjs'
+      - 'package*.json'
+      - 'tests/selfhost.mjs'
+      - '.github/workflows/selfhost.yml'
+permissions:
+  contents: read
+jobs:
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      WORKSPACE_DOMAIN: localhost
+      WORKSPACE_USER: smoke
+      CHROME_BIN: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Set up an ephemeral local login
+        run: |
+          password=$(openssl rand -hex 24)
+          echo "::add-mask::$password"
+          hash=$(printf '%s\n' "$password" | docker run --rm -i caddy:2-alpine caddy hash-password)
+          echo "WORKSPACE_TEST_PASSWORD=$password" >> "$GITHUB_ENV"
+          echo "WORKSPACE_PASSWORD_HASH=$hash" >> "$GITHUB_ENV"
+      - run: docker compose up --build -d
+      - name: Check HTTPS and guest networking
+        run: |
+          for attempt in {1..30}; do
+            if [ "$(curl -ks -o /dev/null -w '%{http_code}' https://localhost/)" = 401 ]; then break; fi
+            sleep 1
+          done
+          test "$(curl -ks -o /dev/null -w '%{http_code}' https://localhost/wisp/)" = 401
+          node tests/selfhost.mjs
+      - if: always()
+        run: docker compose down -v

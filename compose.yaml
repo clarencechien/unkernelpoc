@@ -1,0 +1,30 @@
+services:
+  web:
+    build:
+      context: .
+      dockerfile: docker/web/Dockerfile
+    environment:
+      NO_PROXY: wisp,localhost,127.0.0.1,::1
+      WORKSPACE_DOMAIN: ${WORKSPACE_DOMAIN:?Set the public hostname in .env}
+      WORKSPACE_USER: ${WORKSPACE_USER:-developer}
+      WORKSPACE_PASSWORD_HASH: ${WORKSPACE_PASSWORD_HASH:?Generate a Caddy password hash and set it in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - wisp
+    restart: unless-stopped
+
+  wisp:
+    build: ./docker/wisp
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
+  caddy_config:
