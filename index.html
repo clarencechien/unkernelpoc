@@ -16,6 +16,7 @@
       </div>
       <span class="top-divider"></span><span class="workspace-name">開發工作區</span>
       <div class="top-actions">
+        <a class="tutorial-link" href="./demo/" target="_blank" rel="noopener">Demo</a>
         <a class="tutorial-link" href="./tutorial/" target="_blank" rel="noopener">教學</a>
         <span class="status" id="state" aria-live="polite"><i></i>準備中</span
         ><button
@@ -49,7 +50,7 @@
               ></button>
             </div>
           </div>
-          <div class="project"><span data-icon="folder"></span><strong>my-site</strong></div>
+          <div class="project"><span data-icon="folder"></span><strong id="projectName">my-site</strong></div>
           <div id="tree" class="tree"></div>
         </section>
         <section class="tools">
@@ -75,11 +76,12 @@
         <div class="work-head">
           <div>
             <div class="breadcrumb">
-              <span data-icon="folder"></span> workspace <span>/</span> my-site
+              <span data-icon="folder"></span> workspace <span>/</span> <b id="projectCrumb">my-site</b>
             </div>
             <h1>工作台</h1>
           </div>
           <div class="head-actions">
+            <button id="folder" disabled><span data-icon="folder"></span><span id="folderLabel">開啟本機資料夾</span></button>
             <button id="github"><span data-icon="branch"></span>GitHub</button
             ><button class="primary" id="run"><span data-icon="play"></span>執行預覽</button>
           </div>

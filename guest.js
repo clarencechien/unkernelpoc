@@ -1,4 +1,10 @@
-export const root = '/home/user/my-site';
+export let root = '/home/user/my-site';
+export const mountPath = '/mnt/project';
+let folder;
+export function useLocalFolder(fs) {
+  root = mountPath;
+  folder = fs;
+}
 export const initialFiles = ['index.html', 'style.css', 'app.js', 'package.json', 'server.cjs'];
 export const quote = (value) => "'" + String(value).replaceAll("'", "'\\''") + "'";
 export function cleanPath(path) {
@@ -26,8 +32,11 @@ export async function exec(vm, program, args, options) {
 export const shell = (vm, script, args = [], options = {}) =>
   exec(vm, '/bin/sh', ['-c', script, 'unlinux', ...args], options);
 export const readText = (vm, path) =>
-  exec(vm, 'cat', [root + '/' + cleanPath(path)], { maxBuffer: 2 * 1024 * 1024 });
+  folder
+    ? folder.readText('/' + cleanPath(path))
+    : exec(vm, 'cat', [root + '/' + cleanPath(path)], { maxBuffer: 2 * 1024 * 1024 });
 export function writeFile(vm, path, data, fresh = false) {
+  if (folder) return folder.saveText('/' + cleanPath(path), data, fresh);
   return shell(
     vm,
     'set -eu; path=$1; mkdir -p -- "${path%/*}"; tmp=$(mktemp "${path%/*}/.unlinux-XXXXXX"); trap \'rm -f -- "$tmp"\' EXIT; cat > "$tmp"; if [ "$2" = new ]; then ln -- "$tmp" "$path"; else if [ -f "$path" ]; then chmod "$(stat -c %a "$path")" "$tmp"; else chmod 644 "$tmp"; fi; mv -f -- "$tmp" "$path"; fi',
@@ -48,6 +57,10 @@ export async function seed(vm, files) {
   }
 }
 export async function list(vm, dir = '') {
+  if (folder) {
+    const entries = await folder.readdir(dir ? '/' + cleanPath(dir) : '/');
+    return entries.map((e) => ({ name: e.name, directory: e.type === 'dir' }));
+  }
   const path = root + (dir ? '/' + cleanPath(dir) : '');
   const result = await shell(
     vm,
@@ -59,7 +72,7 @@ export async function list(vm, dir = '') {
     .filter(Boolean)
     .map((s) => ({ directory: s[0] === 'd', name: s.slice(1) }));
 }
-export async function staticServer(vm, getBinary) {
+export async function staticServer(vm, getBinary, port = 8000) {
   const bin = '/home/user/.local/share/unlinux/httpd-1.16';
   if (!(await shell(vm, 'test -x "$1" && echo yes || true', [bin])).trim()) {
     await shell(
@@ -71,7 +84,7 @@ export async function staticServer(vm, getBinary) {
   }
   const proc = await vm.spawn(
     bin,
-    [root, '--addr', '127.0.0.1', '--port', '8000', '--no-listing', '--no-server-id'],
+    [root, '--addr', '127.0.0.1', '--port', String(port), '--no-listing', '--no-server-id'],
     { pty: false },
   );
   proc.stdout.pipeTo(new WritableStream()).catch(() => {});
@@ -87,7 +100,7 @@ export async function staticServer(vm, getBinary) {
     .catch(() => {});
   for (let i = 0; i < 40; i++) {
     try {
-      const res = await vm.fetch('http://localhost:8000/', { method: 'HEAD' });
+      const res = await vm.fetch('http://localhost:' + port + '/', { method: 'HEAD' });
       await res.body?.cancel();
       return proc;
     } catch {

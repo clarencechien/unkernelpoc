@@ -4,6 +4,8 @@ import {
   exec,
   quote,
   initialFiles,
+  mountPath,
+  useLocalFolder,
   list,
   readText,
   seed,
@@ -15,6 +17,7 @@ import { importRelease, installDev, log, stageAgent, terminal } from './runtime.
 import { connectPreview } from './bridge.js';
 import { compileKernel } from './kernel.js';
 import { staticDocument } from './snapshot.js';
+import { localFolder } from './local-folder.js';
 import { github } from './github.js';
 icons();
 const base = new URL('.', location.href);
@@ -37,6 +40,7 @@ let vm,
   previewUrl,
   releaseLock,
   opening = 0;
+let mounted = false;
 let persistent = false,
   saveQueue = Promise.resolve();
 const expanded = new Set(),
@@ -70,6 +74,7 @@ function type(path) {
 function content(file, text) {
   current = file;
   original = text;
+  ed.readOnly = !ready || !file;
   ed.value = text;
   ed.scrollTop = ed.scrollLeft = 0;
   const [icon, name, cls] = type(file);
@@ -158,7 +163,8 @@ async function saveNow() {
     mark();
   }
   await exec(vm, 'sync', []);
-  $('footStatus').textContent = '已寫入 ' + file + (persistent ? ' · 本機磁碟' : ' · 暫存磁碟');
+  $('footStatus').textContent =
+    '已寫入 ' + file + (mounted ? ' · 本機資料夾' : persistent ? ' · IndexedDB' : ' · 暫存磁碟');
   return true;
 }
 function save() {
@@ -198,7 +204,64 @@ $('save').onclick = () => save().catch((e) => toast(e.message));
 action('refreshFiles', async () => {
   needVM();
   await drawTree();
-  await openFile(current, true);
+  if (current) await openFile(current, true);
+});
+action('folder', async () => {
+  needVM();
+  if (mounted) {
+    if (!canLeave() || !confirm('關閉本機資料夾並結束目前的 Linux 程序？')) return;
+    await saveQueue;
+    await exec(vm, 'sync', []);
+    await vm.stop();
+    original = ed.value;
+    location.reload();
+    return;
+  }
+  if (!window.showDirectoryPicker)
+    throw Error('開啟本機資料夾需要支援目錄選取的桌面 Chrome 或 Edge，以及 HTTPS 或 localhost。');
+  if (!canLeave()) return;
+  let handle;
+  try {
+    handle = await window.showDirectoryPicker({ id: 'unlinux-project', mode: 'readwrite' });
+  } catch (e) {
+    if (e.name === 'AbortError') return;
+    if (e.name === 'NotAllowedError' || e.name === 'SecurityError')
+      throw Error('瀏覽器未授予資料夾讀寫權限。請確認網站權限及瀏覽器管理政策。');
+    throw e;
+  }
+  const studio = document.querySelector('.studio');
+  studio.inert = true;
+  try {
+    await saveQueue;
+    const fs = localFolder(handle);
+    const entries = await fs.readdir('/');
+    await vm.mount(mountPath, fs);
+    ++opening;
+    ++previewGeneration;
+    mounted = true;
+    useLocalFolder(fs);
+    expanded.clear();
+    content('', '');
+    ed.readOnly = true;
+    $('projectName').textContent = $('projectCrumb').textContent = handle.name;
+    $('folderLabel').textContent = '關閉本機資料夾';
+    $('footStatus').textContent = '本機資料夾 · ' + mountPath;
+    port = 8001;
+    fullPort = false;
+    $('address').textContent = 'localhost:' + port;
+    $('preview').removeAttribute('src');
+    $('preview').srcdoc =
+      '<html lang="zh-Hant"><meta charset="utf-8"><body style="font:16px system-ui;color:#444;padding:2rem">建立 index.html 後，按「執行預覽」。</body></html>';
+    await drawTree();
+    await terminal(vm, handle.name);
+    await staticServer(vm, fetchHttpd, port);
+    if (entries.some((e) => e.type === 'file' && e.name === 'index.html')) {
+      await openFile('index.html');
+      await preview();
+    }
+  } finally {
+    studio.inert = false;
+  }
 });
 action('newFile', async () => {
   needVM();
@@ -252,7 +315,7 @@ action('portButton', async () => {
   needVM();
   dialog(
     '預覽連接埠',
-    '<p>內建靜態伺服器位於 8000。啟動 npm run dev 後可切到 3000。</p><label>Linux TCP 連接埠<input id="port" type="number" min="1" max="65535"></label><label>預覽方式<select id="previewMode"><option value="snapshot">單頁快照（HTML / CSS / JS）</option><option value="server">HTTP 連接埠（模組與多頁網站）</option></select></label><div class="actions"><button id="openPort" class="primary">開啟預覽</button></div>',
+    '<p>內建專案使用 8000，本機資料夾使用 8001。啟動 npm run dev 後可切到 3000。</p><label>Linux TCP 連接埠<input id="port" type="number" min="1" max="65535"></label><label>預覽方式<select id="previewMode"><option value="snapshot">單頁快照（HTML / CSS / JS）</option><option value="server">HTTP 連接埠（模組與多頁網站）</option></select></label><div class="actions"><button id="openPort" class="primary">開啟預覽</button></div>',
   );
   $('port').value = port;
   $('previewMode').value = fullPort ? 'server' : 'snapshot';
@@ -286,7 +349,7 @@ action('newShell', async () => {
 function settings() {
   dialog(
     '環境設定',
-    '<p>Alpine 3.24 · ARM64 · 單核心。工具與專案儲存在這個瀏覽器的 IndexedDB。</p><label>客體記憶體<select id="ram"><option value="256">256 MiB · 基本 Shell</option><option value="512">512 MiB · 網站開發</option><option value="1024">1 GiB</option><option value="2048">2 GiB · AI CLI</option></select></label><label>Wisp 中繼（選填）<input id="wisp" placeholder="wss://your-relay.example/wisp/" type="url"></label><p>Node、Git 本機操作與網站預覽可離線執行。CLI 登入、安裝網路套件及推送需要允許此網站來源的 Wisp 中繼。</p><div class="actions"><button class="primary" id="restart">儲存設定並重新開機</button></div>',
+    '<p>Alpine 3.24 · ARM64 · 單核心。工具與內建專案儲存在瀏覽器的 IndexedDB。已掛載的資料夾會直接寫回電腦。</p><label>客體記憶體<select id="ram"><option value="256">256 MiB · 基本 Shell</option><option value="512">512 MiB · 網站開發</option><option value="1024">1 GiB</option><option value="2048">2 GiB · AI CLI</option></select></label><label>Wisp 中繼（選填）<input id="wisp" placeholder="wss://your-relay.example/wisp/" type="url"></label><p>Node、Git 本機操作與網站預覽可離線執行。CLI 登入、安裝網路套件及推送需要允許此網站來源的 Wisp 中繼。</p><div class="actions"><button class="primary" id="restart">儲存設定並重新開機</button></div>',
   );
   $('ram').value = ram;
   $('wisp').value = relay;
@@ -400,6 +463,11 @@ function errorState(e) {
   $('footStatus').textContent = e.message;
   log(e.message);
 }
+async function fetchHttpd() {
+  const r = await fetch('./vendor/httpd.gz');
+  if (!r.ok) throw Error('無法載入靜態伺服器。');
+  return new Uint8Array(await r.arrayBuffer());
+}
 async function boot() {
   const files = await Promise.all(
     initialFiles.map(async (f) => {
@@ -465,11 +533,7 @@ async function boot() {
     !!vm.disks?.find((d) => d.kind === 'data')?.persistent &&
     !!(await shell(vm, 'grep -q "upperdir=/data/" /proc/mounts && echo yes || true')).trim();
   await seed(vm, starter);
-  await staticServer(vm, async () => {
-    const r = await fetch('./vendor/httpd.gz');
-    if (!r.ok) throw Error('無法載入靜態伺服器。');
-    return new Uint8Array(await r.arrayBuffer());
-  });
+  await staticServer(vm, fetchHttpd);
   ready = true;
   await drawTree();
   const firstFile =
@@ -494,6 +558,7 @@ async function boot() {
   } catch (e) {
     log(e.message);
   }
+  $('folder').disabled = false;
   await preview();
 }
 boot().catch((e) => {
