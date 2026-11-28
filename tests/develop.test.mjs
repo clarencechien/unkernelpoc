@@ -39,7 +39,7 @@ test(
       await installDev(
         vm,
         () => {},
-        async (name) => new Response(await readFile('public/packs/' + name)),
+        async (name) => new Response(await readFile('dist/packs/' + name)),
       );
       const files = Object.fromEntries(
         await Promise.all(

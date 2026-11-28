@@ -19,7 +19,15 @@ async function doInstall(vm, progress, asset) {
     return;
   const meta = await (await asset('devtools.json')).json();
   progress('載入工具包 ' + (meta.bytes / 1048576).toFixed(1) + ' MiB…');
-  const bytes = new Uint8Array(await (await asset(meta.file)).arrayBuffer());
+  const bytes = new Uint8Array(meta.bytes);
+  let offset = 0;
+  for (const part of meta.parts) {
+    const chunk = new Uint8Array(await (await asset(part)).arrayBuffer());
+    bytes.set(chunk, offset);
+    offset += chunk.length;
+    progress('載入工具包 ' + Math.round((100 * offset) / meta.bytes) + '%');
+  }
+  if (offset !== bytes.length) throw Error('開發工具包大小不符。');
   const hash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), (n) =>
     n.toString(16).padStart(2, '0'),
   ).join('');

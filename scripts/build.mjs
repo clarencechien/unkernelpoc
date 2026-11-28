@@ -69,6 +69,25 @@ for (const [from, to] of [
   ['addon-fit/LICENSE', 'FIT-LICENSE'],
 ])
   await cp('node_modules/@xterm/' + from, 'dist/vendor/' + to);
+// Keep every deployable file below GitHub's browser-upload limit.
+const manifestPath = 'dist/packs/devtools.json';
+const { file, ...manifest } = JSON.parse(await readFile(manifestPath, 'utf8'));
+const bundle = await readFile('dist/packs/' + file);
+if (
+  bundle.length !== manifest.bytes ||
+  createHash('sha256').update(bundle).digest('hex') !== manifest.sha256
+) {
+  throw Error('Development tool pack checksum mismatch');
+}
+const parts = [],
+  partSize = 16 * 1024 ** 2;
+for (let offset = 0; offset < bundle.length; offset += partSize) {
+  const name = 'devtools-' + manifest.sha256.slice(0, 10) + '-' + parts.length + '.bin';
+  await writeFile('dist/packs/' + name, bundle.subarray(offset, offset + partSize));
+  parts.push(name);
+}
+await writeFile(manifestPath, JSON.stringify({ ...manifest, parts }, null, 2));
+await rm('dist/packs/' + file);
 await writeFile('dist/.nojekyll', '');
 // Pages artifacts must be readable regardless of the build machine's umask.
 async function permissions(dir) {

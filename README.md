@@ -71,7 +71,7 @@ relay.example {
 
 **從原始碼部署**。將專案內容連同隱藏的 `.github/workflows/pages.yml` 推送到儲存庫的 `main` 分支。到 **Settings → Pages → Build and deployment → Source** 選擇 **GitHub Actions**。在 **Actions → Deploy unlinux** 執行工作流程，或再推送一次。工作流程使用 Node 24，建置、執行客體整合測試，然後發布 `dist/`。若預設分支另有名稱，調整工作流程的 `branches`。
 
-**從靜態包部署**。把靜態 ZIP 解壓後的檔案連同 `.nojekyll` 放到 Pages 發布分支的根目錄，選擇 **Deploy from a branch**。請用 Git 推送，72 MiB 的開發工具包超過 GitHub 網頁上傳單檔限制。應用程式使用相對 URL，支援 `https://帳號.github.io/儲存庫/`。直接雙擊本機 HTML 的 `file://` 方式無法啟動客體。
+**從靜態包部署**。把靜態 ZIP 解壓後的檔案連同 `.nojekyll` 放到 Pages 發布分支的根目錄，選擇 **Deploy from a branch**。靜態包中每個檔案最多 16 MiB，可透過 GitHub 網頁上傳或用 Git 推送。應用程式使用相對 URL，支援 `https://帳號.github.io/儲存庫/`。直接雙擊本機 HTML 的 `file://` 方式無法啟動客體。
 
 **本機建置**。需要 Node 24+ 和 curl。第一次建置會從鎖版 GitHub Release 取得 Alpine 並比對 SHA-256。
 
