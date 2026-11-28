@@ -168,3 +168,18 @@ npm run dev
 ### 重跑掛載與網站預覽驗收
 
 啟動本機編譯版工作區後，在另一個終端執行 `npm run test:browser`。測試預設連到 `http://localhost:5173/` 並啟動 `/usr/bin/chromium`，可用 `STUDIO_URL` 與 `CHROME_BIN` 指定其他位置。測試用瀏覽器私有儲存空間（OPFS）的真實目錄 handle 取代系統挑選視窗，其餘步驟都走工作區介面，包括安裝工具、終端執行 Node 及按鈕互動。`npm test` 另外會將暫存的實體目錄掛入 Linux，驗證雙向讀寫。
+
+## 研究 unlinux 與 VPS 研究筆記
+
+**Research unlinux** 會在每週一 11:37（台北時間）及研究流程更新後執行，也可以在 Actions 手動選擇實驗。它開機進入 ARM64 Alpine，比較多次執行與批次執行的耗時，核對輸出後才產生報告。每份 Markdown 都記錄原始樣本、中位數、測試 commit、環境及適用範圍。Pi 會參考上一份報告，查詢相關上游專案、提出應用情境，並為下次自動執行挑選實驗及資料量。初始題目涵蓋專案檔案讀取與檔案索引。這些結果量的是客體操作，瀏覽器頁面載入速度需另測。[研究 Action](https://github.com/clarencechien/unkernelpoc/actions/workflows/research.yml) · [已提交的研究報告](https://github.com/clarencechien/unkernelpoc/tree/research-data/reports)
+
+研究 job 預設使用 GitHub Models（`models: read`）。如帳號或組織未啟用該服務，可在 Actions 設定 `RESEARCH_MODEL_KEY` secret 及 `RESEARCH_MODEL_URL`、`RESEARCH_MODEL` variables，改用可用的 OpenAI 相容模型。遇到模型服務失敗仍會提交實測資料，並在報告註明。Pi 預設能搜尋公開 GitHub 專案、讀取上游文件；設定 `BRAVE_SEARCH_API_KEY` secret 可搜尋一般網頁。獨立的發布 job 只把報告新增至 `research-data` 分支的 `reports/`。Fork 自架時先建立該分支。
+
+**VPS 研究筆記**位於 `https://你的網域/research/`，使用與開發頁相同的 Caddy 登入。左欄可選擇 Git 中的報告、歷史指令及執行結果，右欄將 Markdown 顯示為 HTML。只看公開研究可以沿用預設設定。要在頁面提交一般研究指令：
+
+1. 建立一個存放個人研究的 GitHub repo 與資料分支（預設 `research-data`）。公開 repo 會公開指令與結果，個人研究可選 private repo。
+2. 在 VPS 的 `.env` 設定 `VPS_TASK_REPO=擁有者/儲存庫`、`VPS_TASK_BRANCH` 及 `VPS_GIT_TOKEN`。使用只授權該 repo 的 fine-grained token，給予 Contents 讀寫。研究報告預設讀取本專案，若來源為 private repo，再設定 `UNLINUX_REPORT_REPO` 和獨立的 `REPORT_READ_TOKEN`。
+3. 設定 VPS 的 `RESEARCH_MODEL_KEY`、`RESEARCH_MODEL_URL` 和 `RESEARCH_MODEL`。金鑰由 VPS 管理，可選填 `BRAVE_SEARCH_API_KEY`。執行 `docker compose up -d --build`，從開發工作區右上方點「研究筆記」。
+4. 選擇一份報告，輸入指令，可勾選附上目前筆記。提交時會先把指令寫入 `commands/`；VPS 上的 Pi 按序研究並將結果或失敗原因寫入 `results/`。即使關閉分頁，VPS 仍會繼續處理。回到頁面按重新整理可查看結果，並接續下新的指令。
+
+此服務採單一 VPS worker。重新啟動會掃描已提交且尚無結果的指令。完成的結果會先保存在具名 volume，再嘗試推送；若執行中途停機而尚未產出結果，該次模型工作可能重跑。通用任務在 VPS 上執行，GitHub Actions 的實驗選單只提供與 unlinux 開發有關的工作。

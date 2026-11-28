@@ -3,6 +3,14 @@
 		{$WORKSPACE_USER} {$WORKSPACE_PASSWORD_HASH}
 	}
 
+	redir /research /research/ 308
+	handle /research/* {
+		reverse_proxy research:3030 {
+			header_up -Authorization
+			header_up -Cookie
+		}
+	}
+
 	handle /wisp/ {
 		@workspace_socket {
 			header Upgrade websocket

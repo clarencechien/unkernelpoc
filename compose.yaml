@@ -4,7 +4,7 @@ services:
       context: .
       dockerfile: docker/web/Dockerfile
     environment:
-      NO_PROXY: wisp,localhost,127.0.0.1,::1
+      NO_PROXY: research,wisp,localhost,127.0.0.1,::1
       WORKSPACE_DOMAIN: ${WORKSPACE_DOMAIN:?Set the public hostname in .env}
       WORKSPACE_USER: ${WORKSPACE_USER:-developer}
       WORKSPACE_PASSWORD_HASH: ${WORKSPACE_PASSWORD_HASH:?Generate a Caddy password hash and set it in .env}
@@ -18,6 +18,27 @@ services:
       - wisp
     restart: unless-stopped
 
+  research:
+    build: ./research
+    environment:
+      RESEARCH_ORIGIN: https://${WORKSPACE_DOMAIN}
+      UNLINUX_REPORT_REPO: ${UNLINUX_REPORT_REPO:-clarencechien/unkernelpoc}
+      REPORT_READ_TOKEN: ${REPORT_READ_TOKEN:-}
+      VPS_TASK_REPO: ${VPS_TASK_REPO:-}
+      VPS_TASK_BRANCH: ${VPS_TASK_BRANCH:-research-data}
+      VPS_GIT_TOKEN: ${VPS_GIT_TOKEN:-}
+      RESEARCH_MODEL_URL: ${RESEARCH_MODEL_URL:-https://api.openai.com/v1}
+      RESEARCH_MODEL: ${RESEARCH_MODEL:-gpt-4.1-mini}
+      RESEARCH_MODEL_KEY: ${RESEARCH_MODEL_KEY:-}
+      BRAVE_SEARCH_API_KEY: ${BRAVE_SEARCH_API_KEY:-}
+    volumes:
+      - research_spool:/var/lib/unlinux-research
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+
   wisp:
     build: ./docker/wisp
     read_only: true
@@ -26,5 +47,6 @@ services:
     restart: unless-stopped
 
 volumes:
+  research_spool:
   caddy_data:
   caddy_config:

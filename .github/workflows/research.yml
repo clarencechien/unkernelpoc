@@ -1,0 +1,70 @@
+name: Research unlinux
+on:
+  workflow_dispatch:
+    inputs:
+      topic:
+        description: unlinux 效能實驗
+        type: choice
+        options: [auto, files, metadata]
+        default: auto
+  schedule:
+    - cron: '37 3 * * 1'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/research.yml'
+      - 'research/experiment.mjs'
+      - 'research/pi.mjs'
+      - 'research/search.mjs'
+permissions: {}
+concurrency:
+  group: unlinux-research
+  cancel-in-progress: false
+jobs:
+  measure:
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      models: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci && npm ci --prefix research --ignore-scripts && npm run build
+      - name: Benchmark and investigate
+        env:
+          RESEARCH_TOPIC: ${{ inputs.topic || 'auto' }}
+          RESEARCH_READ_TOKEN: ${{ github.token }}
+          RESEARCH_MODEL_URL: ${{ vars.RESEARCH_MODEL_URL || 'https://models.github.ai/inference' }}
+          RESEARCH_MODEL: ${{ vars.RESEARCH_MODEL || 'openai/gpt-4.1-mini' }}
+          RESEARCH_MODEL_KEY: ${{ secrets.RESEARCH_MODEL_KEY || github.token }}
+          BRAVE_SEARCH_API_KEY: ${{ secrets.BRAVE_SEARCH_API_KEY }}
+        run: node research/experiment.mjs "$RUNNER_TEMP/report.md"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: research-report
+          path: ${{ runner.temp }}/report.md
+          if-no-files-found: error
+  publish:
+    needs: measure
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: research-report
+          path: ${{ runner.temp }}/notebook
+      - name: Commit the report on the data branch
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node research/publish.mjs "$RUNNER_TEMP/notebook/report.md"
