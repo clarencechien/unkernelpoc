@@ -8,7 +8,11 @@ const cli = fileURLToPath(
   new URL('./node_modules/@earendil-works/pi-coding-agent/dist/bundle/cli.js', import.meta.url),
 );
 const extension = fileURLToPath(new URL('./search.mjs', import.meta.url));
-export async function askPi(prompt, env = process.env, { search = true } = {}) {
+export async function askPi(
+  prompt,
+  env = process.env,
+  { search = true, schema, timeout = 300000 } = {},
+) {
   if (!env.RESEARCH_MODEL_KEY) throw Error('Missing RESEARCH_MODEL_KEY');
   const home = await mkdtemp(join(tmpdir(), 'unlinux-pi-'));
   try {
@@ -30,6 +34,15 @@ export async function askPi(prompt, env = process.env, { search = true } = {}) {
                 contextWindow: model === 'unlinux-local' ? 8192 : 64000,
                 maxTokens: model === 'unlinux-local' ? 720 : 3500,
                 compat: { supportsDeveloperRole: false },
+                ...(schema && {
+                  samplingParams: {
+                    temperature: 0.2,
+                    response_format: {
+                      type: 'json_schema',
+                      json_schema: { name: 'experiment_plan', strict: true, schema },
+                    },
+                  },
+                }),
               },
             ],
           },
@@ -69,7 +82,7 @@ export async function askPi(prompt, env = process.env, { search = true } = {}) {
           stdio: ['pipe', 'pipe', 'pipe'],
         },
       );
-      const timer = setTimeout(() => child.kill('SIGKILL'), 300000);
+      const timer = setTimeout(() => child.kill('SIGKILL'), timeout);
       let output = '',
         details = '';
       child.stdout.setEncoding('utf8');

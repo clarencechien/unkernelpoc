@@ -144,13 +144,30 @@ try {
   const note = await askPi(
     '你是 unlinux 開發者，請用繁體中文直接回答。在目前資料中找出一個具體可行用途及一個尚待量測的效能瓶頸，說明為何。可讀取 pithings/unkernel 的上游資料。搜尋不可用時直接根據提供的原始碼作答。\n' +
       evidence,
-  );
+    process.env,
+    { timeout: 90000 },
+  ).catch((e) => {
+    console.warn('Source exploration:', e.message);
+    return '';
+  });
   const planning =
     '你負責下一輪實驗。依下列已取得的量測和程式碼，選一個具體的 unlinux 使用情境，以及能用下一個小實驗檢驗的假設。用繁體中文；不要要求使用者補資料。只輸出一個 JSON 物件。必填欄位：useCase（具體用途）、hypothesis（可被推翻的假設）、criterion（如何判定）、topic（files 或 metadata）、count（8、32 或 64）。只有原報告列出的數字是實測。\n' +
     evidence +
     '\n研究草稿：' +
     note.slice(0, 2200);
-  const proposal = await askPi(planning, process.env, { search: false });
+  const schema = {
+    type: 'object',
+    additionalProperties: false,
+    properties: {
+      useCase: { type: 'string' },
+      hypothesis: { type: 'string' },
+      criterion: { type: 'string' },
+      topic: { type: 'string', enum: ['files', 'metadata'] },
+      count: { type: 'integer', enum: [8, 32, 64] },
+    },
+    required: ['useCase', 'hypothesis', 'criterion', 'topic', 'count'],
+  };
+  const proposal = await askPi(planning, process.env, { search: false, schema });
   const json = proposal.slice(proposal.indexOf('{'), proposal.lastIndexOf('}') + 1);
   const plan = JSON.parse(json);
   if (
