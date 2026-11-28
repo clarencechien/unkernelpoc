@@ -79,6 +79,38 @@ GitHub 面板的 token 只留在分頁記憶體。既有遠端檔案須先讀入
 
 查看啟動與憑證紀錄可執行 `docker compose logs --tail=80 web wisp`。更新使用 `git pull --ff-only` 及 `docker compose up -d --build`。停機使用 `docker compose down`，憑證保存在 Caddy 的具名 volume 中。[Wisp 上游專案與授權](https://github.com/MercuryWorkshop/wisp-server-python)
 
+### 只架 Wisp，沿用 GitHub Pages 工作區
+
+若 VPS 已有 HTTPS 反向代理，可以單獨建置 Wisp，將容器連接埠綁定到 VPS 的回環位址。
+
+```sh
+docker build -t unlinux-wisp ./docker/wisp
+docker run -d --name unlinux-wisp --restart unless-stopped \
+  --read-only --cap-drop=ALL --security-opt=no-new-privileges \
+  -p 127.0.0.1:6001:6001 unlinux-wisp
+```
+
+以下範例適用於直接接收瀏覽器連線的 Caddy。請將網域、GitHub Pages 來源及 `203.0.113.10/32` 換成自己的值。填入你電腦或 VPN 的公網出口 IP，讓中繼只接受你從該位址發出的連線。Pages 的 Origin 只包含協定與主機名稱。
+
+```caddy
+relay.example.com {
+    @workspace {
+        path /wisp/
+        header Origin https://your-account.github.io
+        header Upgrade websocket
+        remote_ip 203.0.113.10/32
+    }
+    handle @workspace {
+        reverse_proxy 127.0.0.1:6001
+    }
+    handle {
+        respond 403
+    }
+}
+```
+
+在 GitHub Pages 工作區的環境設定填入 `wss://relay.example.com/wisp/`，儲存並重新開機。
+
 ## 發布到 GitHub Pages
 
 **本儲存庫的正式站**。[開發工作區](https://clarencechien.github.io/unkernelpoc/) 與 [OpenCode 教學](https://clarencechien.github.io/unkernelpoc/tutorial/) 共用一個 GitHub Pages 站點。原始碼在 `main`。推送至 `main` 會執行 **Build unlinux**，建置、測試並上傳可下載的 Pages artifact。正式站採用 **Deploy from a branch → gh-pages → /(root)**。發布新版時，將測試通過的 `dist/` 內容連同 `.nojekyll` 提交到 `gh-pages`，GitHub 就會自動部署。
