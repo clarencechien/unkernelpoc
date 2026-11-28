@@ -1,5 +1,11 @@
 // With no search key Pi can still discover public upstream projects on GitHub.
 export default function register(pi) {
+  const githubHeaders = {
+    'User-Agent': 'unlinux-pi-research',
+    ...(process.env.RESEARCH_READ_TOKEN && {
+      Authorization: 'Bearer ' + process.env.RESEARCH_READ_TOKEN,
+    }),
+  };
   pi.registerTool({
     name: 'source_search',
     label: 'Search sources',
@@ -18,9 +24,7 @@ export default function register(pi) {
       url.searchParams.set(brave ? 'count' : 'per_page', '5');
       const response = await fetch(url, {
         signal: AbortSignal.any([AbortSignal.timeout(12000), ...(signal ? [signal] : [])]),
-        headers: brave
-          ? { 'X-Subscription-Token': brave }
-          : { 'User-Agent': 'unlinux-pi-research' },
+        headers: brave ? { 'X-Subscription-Token': brave } : githubHeaders,
       });
       if (!response.ok) throw Error('Search HTTP ' + response.status);
       const json = await response.json();
@@ -57,7 +61,7 @@ export default function register(pi) {
         path.split('/').map(encodeURIComponent).join('/');
       const response = await fetch(url, {
         signal: AbortSignal.any([AbortSignal.timeout(12000), ...(signal ? [signal] : [])]),
-        headers: { 'user-agent': 'unlinux-pi-research' },
+        headers: githubHeaders,
       });
       if (!response.ok) throw Error('Source HTTP ' + response.status);
       const doc = await response.json();

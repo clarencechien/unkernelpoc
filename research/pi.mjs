@@ -8,7 +8,7 @@ const cli = fileURLToPath(
   new URL('./node_modules/@earendil-works/pi-coding-agent/dist/bundle/cli.js', import.meta.url),
 );
 const extension = fileURLToPath(new URL('./search.mjs', import.meta.url));
-export async function askPi(prompt, env = process.env) {
+export async function askPi(prompt, env = process.env, { search = true } = {}) {
   if (!env.RESEARCH_MODEL_KEY) throw Error('Missing RESEARCH_MODEL_KEY');
   const home = await mkdtemp(join(tmpdir(), 'unlinux-pi-'));
   try {
@@ -47,10 +47,9 @@ export async function askPi(prompt, env = process.env) {
           '--no-skills',
           '--no-context-files',
           '--no-prompt-templates',
-          '--extension',
-          extension,
-          '--tools',
-          'source_search,read_github_document',
+          ...(search
+            ? ['--extension', extension, '--tools', 'source_search,read_github_document']
+            : ['--no-tools']),
           '--model',
           'research/' + model,
           '--thinking',
@@ -63,6 +62,8 @@ export async function askPi(prompt, env = process.env) {
             HOME: home,
             PI_CODING_AGENT_DIR: dir,
             RESEARCH_MODEL_KEY: env.RESEARCH_MODEL_KEY,
+            ...(search &&
+              env.RESEARCH_READ_TOKEN && { RESEARCH_READ_TOKEN: env.RESEARCH_READ_TOKEN }),
             ...(env.BRAVE_SEARCH_API_KEY && { BRAVE_SEARCH_API_KEY: env.BRAVE_SEARCH_API_KEY }),
           },
           stdio: ['pipe', 'pipe', 'pipe'],

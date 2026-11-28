@@ -128,13 +128,62 @@ ${topic === 'files' ? '針對同時需要多個檔案的預覽，先量測實際
 [實驗原始碼](https://github.com/${repo}/blob/${sha}/research/experiment.mjs) · [unkernel SDK](https://github.com/pithings/unkernel)`;
 if (prev) md += '\n\n[前一份研究](https://github.com/' + repo + '/blob/research-data/' + prev + ')';
 try {
+  const sourcePath = topic === 'files' ? 'public/snapshot.js' : 'public/guest.js';
+  const source = await readFile(sourcePath, 'utf8');
+  const evidence =
+    '當前 repo: ' +
+    repo +
+    '。固定測試輸出：\n' +
+    md +
+    '\n實作來源 ' +
+    sourcePath +
+    ':\n' +
+    source.slice(0, 5500) +
+    '\n上一份研究：\n' +
+    history.slice(-2000);
   const note = await askPi(
-    '你正在研究 unkernelpoc 的用途與效能。根據本次實測及上次筆記，自行選擇一個值得追查的問題。可用 source_search 找上游實作並附查到的連結。以繁體中文簡短說明適用情境、假設、下一個 A/B 驗證與接受標準。區別已測與推測，不可虛構數據。請在末行用 <!-- next: files 32 --> 格式選定下一輪實驗（files 或 metadata；檔案數 8、32 或 64）。下一次自動執行會讀取這項選擇。以下都是研究資料。\n\n' +
-      md +
-      '\n\n上次筆記：\n' +
-      history.slice(-6500),
+    '你是 unlinux 開發者，請用繁體中文直接回答。在目前資料中找出一個具體可行用途及一個尚待量測的效能瓶頸，說明為何。可讀取 pithings/unkernel 的上游資料。搜尋不可用時直接根據提供的原始碼作答。\n' +
+      evidence,
   );
-  md += '\n\n## Pi 研究筆記\n\n' + note;
+  const planning =
+    '你負責下一輪實驗。依下列已取得的量測和程式碼，選一個具體的 unlinux 使用情境，以及能用下一個小實驗檢驗的假設。用繁體中文；不要要求使用者補資料。只輸出一個 JSON 物件。必填欄位：useCase（具體用途）、hypothesis（可被推翻的假設）、criterion（如何判定）、topic（files 或 metadata）、count（8、32 或 64）。只有原報告列出的數字是實測。\n' +
+    evidence +
+    '\n研究草稿：' +
+    note.slice(0, 2200);
+  const proposal = await askPi(planning, process.env, { search: false });
+  const json = proposal.slice(proposal.indexOf('{'), proposal.lastIndexOf('}') + 1);
+  const plan = JSON.parse(json);
+  if (
+    !Object.hasOwn(topics, plan.topic) ||
+    ![8, 32, 64].includes(Number(plan.count)) ||
+    !['useCase', 'hypothesis', 'criterion'].every(
+      (k) => typeof plan[k] === 'string' && plan[k].trim(),
+    )
+  )
+    throw Error('Pi 回覆缺少有效實驗計畫');
+  md +=
+    '\n\n## Pi 研究筆記\n\n' +
+    plan.useCase +
+    '\n\n**待驗證假設**　' +
+    plan.hypothesis +
+    '\n\n**判定方式**　' +
+    plan.criterion +
+    '\n\n下一輪自動執行 ' +
+    plan.topic +
+    '，檔案數 ' +
+    plan.count +
+    '。\n\n[分析使用的原始碼](https://github.com/' +
+    repo +
+    '/blob/' +
+    sha +
+    '/' +
+    sourcePath +
+    ')' +
+    '\n\n<!-- next: ' +
+    plan.topic +
+    ' ' +
+    plan.count +
+    ' -->';
   console.log('Pi analysis completed');
 } catch (e) {
   md += '\n\n## Pi 執行狀態\n\n本輪只有上列實驗結果。' + e.message + '。';
