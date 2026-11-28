@@ -1,0 +1,105 @@
+# unlinux
+
+在 GitHub Pages 上開一個 ARM64 Alpine Linux 工作區。編輯器、AI CLI、Git 和 Node.js 使用同一份客體檔案。首次開機會建立可修改的 Signal Garden 範例網站，位置是 `/home/user/my-site`。整個 IDE 以靜態檔案發布。
+
+## 開發另一個網站
+
+1. 使用支援 WebAssembly JSPI 的桌面瀏覽器，以 HTTPS 或 localhost 開啟工作區。等候右上角顯示「執行中」。
+2. 在左側選擇 `index.html`、`style.css` 或 `app.js`。按 **Ctrl / Cmd + S** 儲存，或點 **執行預覽** 儲存並更新畫面。加號可以建立 `src/main.js` 等巢狀路徑。
+3. 點 **Node.js / npm → 安裝並開啟終端**。同一個延遲載入的工具包也提供 Git 和 gh。在專案目錄執行下列指令，然後從預覽位址列右側的設定選擇連接埠 3000。
+
+   ```sh
+   node -p 'process.version'
+   npm run dev
+   ```
+
+4. 新增另一個終端機即可保留目前的伺服器。從終端或 AI 工具改完檔案後，點檔案總管的重新整理以讀回變更。編輯器儲存前會檢查磁碟上的版本。
+5. 要提交整個網站，可在終端執行 `git init`、`git add .`、`git commit`，設定作者、remote 並推送到自己的儲存庫。也可以直接用上方的 **GitHub** 按鈕同步單一文字檔。
+
+預設的單頁快照會從客體的 HTTP 伺服器讀取實際 HTML、樣式、一般腳本與圖片，再在隔離的 iframe 顯示。內建靜態伺服器使用 8000 埠。多頁網站、ES 模組或動態 API 可切換到 **HTTP 連接埠** 模式，透過 Service Worker 轉送 HTTP 請求到該分頁的 Linux。WebSocket、HMR 與長時間串流沒有納入這個精簡橋接，變更後可手動重新預覽。
+
+## AI CLI
+
+從環境設定選 **2 GiB**，重新開機後點左側工具。每個工具使用獨立的互動式 PTY，終端右上角可以放大。已安裝的工具保存在客體的 home。
+
+| 指令 | 已驗證版本 | 啟動行為 |
+| --- | --- | --- |
+| `claude` | 2.1.332 | Anthropic 的 ARM64 musl 執行檔 |
+| `codex` | 0.172.0 | 保留官方 vendor 樹與輔助程式，互動介面以 `--no-daemon` 啟動 |
+| `agy` | 1.5.18 | Google Antigravity 的 ARM64 glibc 版本，搭配工具私有的載入器與函式庫 |
+| `opencode` | 2.4.2 | 官方 ARM64 musl 版本，使用開發工具包的 C++ 函式庫 |
+
+有 Wisp 時，安裝器從客體下載官方發行檔。沒有 Wisp 時，頁面會嘗試從瀏覽器直接下載，遇到跨來源限制會顯示官方下載連結，也可以在安裝視窗選取本機的鎖版壓縮檔。兩種方式都會校驗 SHA-256。單一 AI 發行檔約 90–170 MiB，下載、解壓和執行需要額外的時間、磁碟及記憶體。完成模型對話還需要客體可連外，以及對應服務的帳號或 API 金鑰。
+
+## 網路與 GitHub
+
+| 操作 | 連線條件 |
+| --- | --- |
+| 編輯、網站預覽、跑 Node、安裝內附工具、Git 本機提交 | 靜態網站資產可讀即可 |
+| 網頁的 GitHub 單檔讀寫 | 瀏覽器直接存取 GitHub REST API；私有檔案與提交需提供 repository Contents 權限的 token |
+| 客體中的 npm 安裝網路套件、git clone/push、gh、AI 模型呼叫 | 在環境設定填入允許本站來源的 `wss://` Wisp v1 端點，儲存並重新開機 |
+
+GitHub 面板的 token 只留在分頁記憶體。既有遠端檔案須先讀入，提交時帶入原始 blob SHA，GitHub 拒絕版本衝突時會顯示錯誤。從終端操作 GitHub 時，使用者可在客體輸入 `gh auth login --hostname github.com --git-protocol https --web`，到外部瀏覽器完成裝置登入，再用 `gh auth setup-git` 配置 Git。終端的登入狀態由各 CLI 儲存在客體磁碟。
+
+**自行提供 Wisp**。在能執行伺服器的主機上安裝上游的 Wisp v1 實作，例如下列 Python 服務。讓 HTTPS 反向代理將允許來源的 WebSocket 請求轉送到該服務，把最終的 `wss://relay.example/wisp/` 填入工作區。GitHub Pages 只託管 IDE 與資產。[Wisp 伺服器文件](https://github.com/MercuryWorkshop/wisp-server-python)
+
+```sh
+python3 -m venv .venv
+.venv/bin/pip install wisp-python
+.venv/bin/python -m wisp.server --host 127.0.0.1 --port 6001 --block-udp
+```
+
+例如 Caddy 可用以下設定提供 TLS 與來源限制。將主機名稱改為自己的網域。Pages 的 Origin 只包含主機名稱，例如 `https://your-account.github.io`。
+
+```caddy
+relay.example {
+    @workspace {
+        path /wisp/*
+        header Origin https://your-account.github.io
+        header Upgrade websocket
+    }
+    handle @workspace {
+        reverse_proxy 127.0.0.1:6001
+    }
+    handle {
+        respond 403
+    }
+}
+```
+
+## 發布到 GitHub Pages
+
+**從原始碼部署**。將專案內容連同隱藏的 `.github/workflows/pages.yml` 推送到儲存庫的 `main` 分支。到 **Settings → Pages → Build and deployment → Source** 選擇 **GitHub Actions**。在 **Actions → Deploy unlinux** 執行工作流程，或再推送一次。工作流程使用 Node 24，建置、執行客體整合測試，然後發布 `dist/`。若預設分支另有名稱，調整工作流程的 `branches`。
+
+**從靜態包部署**。把靜態 ZIP 解壓後的檔案連同 `.nojekyll` 放到 Pages 發布分支的根目錄，選擇 **Deploy from a branch**。請用 Git 推送，72 MiB 的開發工具包超過 GitHub 網頁上傳單檔限制。應用程式使用相對 URL，支援 `https://帳號.github.io/儲存庫/`。直接雙擊本機 HTML 的 `file://` 方式無法啟動客體。
+
+**本機建置**。需要 Node 24+ 和 curl。第一次建置會從鎖版 GitHub Release 取得 Alpine 並比對 SHA-256。
+
+```sh
+npm ci
+npm run build
+npm test
+npm run dev
+```
+
+開啟 `http://localhost:5173/`。測試本身會開機、安裝工具、執行伺服器並重開客體，可能需要一至數分鐘。
+
+## 體積與儲存
+
+| 項目 | 大小或設定 |
+| --- | --- |
+| 固定版本 unkernel，含 base initramfs | gzip 約 4.22 MiB |
+| Alpine 3.24.4 ARM64 | 3.86 MiB，以 HTTP Range 讀取 |
+| 客體靜態伺服器 darkhttpd | 53 KiB gzip |
+| Node 24.22.3、npm 11.19.1、Git 2.54.1、gh 2.83.2 | 72.35 MiB，共用函式庫，選取工具時才下載 |
+| Antigravity 專用 glibc | 1.22 MiB，選用 agy 時載入 |
+| 客體 RAM | 預設 512 MiB，可選 256 MiB 至 2 GiB |
+| IndexedDB 資料磁碟 | 8 GiB 邏輯容量，按實際寫入配置 |
+
+只啟動一顆 CPU，透過 Worker 執行核心，無需 GitHub Pages 設置跨來源隔離標頭。套件不包含桌面、GPU 執行環境或四個大型 AI 執行檔。磁碟以站點來源與專案路徑識別，Web Lock 限制同一時間只有一個分頁能寫入。清除網站資料會移除磁碟。若瀏覽器無法提供持久磁碟，畫面會標示暫存。
+
+## 驗證與來源
+
+測試用 ARM64 客體完成檔案編輯、HTTP 讀回、Node 與 npm 執行、Git 提交、重開機後讀回網站與提交紀錄。另經開發環境的 HTTPS 代理，使用正常 TLS 驗證複製了 GitHub 公開儲存庫。四個 AI CLI 均有原生啟動測試，Codex 和 Antigravity 到達登入選單，OpenCode 的客體服務回傳 HTTP 200。登入後的模型回合、實際 Pages 網址、瀏覽器渲染與線上 Wisp 端點未在交付環境完成端到端驗證。
+
+[unkernel 固定版本](https://github.com/pithings/unkernel/releases/tag/v0.2.0-261127-3b71fa5) 提供核心與映像。[darkhttpd](https://github.com/emikulic/darkhttpd/tree/v1.16) 提供專案靜態伺服器。授權檔隨資產附上。開發工具包、glibc 相容層及靜態伺服器的重建入口分別是 `scripts/fetch-pack.py`、`scripts/rebuild-glibc.mjs`、`scripts/rebuild-httpd.sh`。

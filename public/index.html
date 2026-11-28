@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#13171a" />
+    <title>unlinux · 開發工作區</title>
+    <link rel="icon" href="./mark.svg" />
+    <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./vendor/xterm.css" />
+  </head>
+  <body>
+    <header class="top">
+      <div class="brand">
+        <img src="./mark.svg" alt="" /><strong>unlinux<span>_</span></strong>
+      </div>
+      <span class="top-divider"></span><span class="workspace-name">開發工作區</span>
+      <div class="top-actions">
+        <span class="status" id="state" aria-live="polite"><i></i>準備中</span
+        ><button
+          id="settings"
+          class="icon"
+          title="環境設定"
+          aria-label="環境設定"
+          data-icon="settings"
+        ></button>
+      </div>
+    </header>
+    <main class="studio">
+      <aside class="sidebar">
+        <section>
+          <div class="section-title">
+            檔案總管
+            <div class="small-actions">
+              <button
+                class="icon"
+                id="refreshFiles"
+                title="重新讀取檔案"
+                aria-label="重新讀取檔案"
+                data-icon="refresh"
+              ></button
+              ><button
+                class="icon"
+                id="newFile"
+                title="新增檔案"
+                aria-label="新增檔案"
+                data-icon="plus"
+              ></button>
+            </div>
+          </div>
+          <div class="project"><span data-icon="folder"></span><strong>my-site</strong></div>
+          <div id="tree" class="tree"></div>
+        </section>
+        <section class="tools">
+          <div class="section-title">開發工具</div>
+          <button data-tool="claude"><b class="tool-icon claude">✳</b>Claude Code</button>
+          <button data-tool="codex"><b class="tool-icon codex">❖</b>Codex</button>
+          <button data-tool="agy">
+            <b class="tool-icon agy">Λ</b>Antigravity <small>agy</small>
+          </button>
+          <button data-tool="opencode"><b class="tool-icon open">◧</b>OpenCode</button>
+          <div class="rule"></div>
+          <button data-tool="node"><b class="tool-icon node">⬡</b>Node.js / npm</button>
+          <button data-tool="git">
+            <b class="tool-icon git" data-icon="branch"></b>Git / GitHub CLI
+          </button>
+        </section>
+        <div class="side-bottom">
+          <span data-icon="cpu"></span>
+          <div><strong id="distroName">Alpine Linux</strong><small>ARM64 · WebAssembly</small></div>
+        </div>
+      </aside>
+      <div class="work">
+        <div class="work-head">
+          <div>
+            <div class="breadcrumb">
+              <span data-icon="folder"></span> workspace <span>/</span> my-site
+            </div>
+            <h1>工作台</h1>
+          </div>
+          <div class="head-actions">
+            <button id="github"><span data-icon="branch"></span>GitHub</button
+            ><button class="primary" id="run"><span data-icon="play"></span>執行預覽</button>
+          </div>
+        </div>
+        <div class="panes">
+          <section class="pane editor-pane">
+            <div class="panel-bar">
+              <span class="panel-name"><span data-icon="code"></span>編輯器</span
+              ><button id="save" class="text-button" disabled>儲存</button>
+            </div>
+            <div class="file-tab">
+              <b id="fileIcon">&lt;&gt;</b><span id="fileName">index.html</span><i id="dirty"></i>
+            </div>
+            <div class="editor-wrap">
+              <div class="gutter" id="lines" aria-hidden="true"></div>
+              <div class="code-wrap">
+                <pre id="highlight" aria-hidden="true"></pre>
+                <textarea
+                  id="editor"
+                  autocomplete="off"
+                  autocapitalize="off"
+                  spellcheck="false"
+                  aria-label="程式碼編輯器"
+                  readonly
+                ></textarea>
+              </div>
+            </div>
+            <div class="editor-foot">
+              <span id="fileType">HTML</span><span id="cursor">Ln 1, Col 1</span><span>UTF-8</span>
+            </div>
+          </section>
+          <section class="pane preview-pane">
+            <div class="panel-bar">
+              <span class="panel-name"><span data-icon="monitor"></span>網站預覽</span
+              ><button
+                id="bigPreview"
+                class="icon"
+                aria-label="放大預覽"
+                title="放大預覽"
+                data-icon="expand"
+              ></button>
+            </div>
+            <div class="address">
+              <span data-icon="globe"></span><span id="address">localhost:8000</span
+              ><button
+                class="icon"
+                id="portButton"
+                title="切換連接埠"
+                aria-label="切換連接埠"
+                data-icon="sliders"
+              ></button>
+            </div>
+            <iframe id="preview" sandbox="allow-scripts allow-forms" title="專案網站預覽"></iframe>
+          </section>
+        </div>
+        <section class="pane terminal-pane">
+          <div class="panel-bar">
+            <span class="panel-name"><span data-icon="terminal"></span>終端機</span
+            ><span id="shellLabel">Linux PTY</span
+            ><button id="newShell" class="text-button" title="開啟新的 shell">新終端</button
+            ><button
+              id="bigTerminal"
+              class="icon"
+              title="放大終端"
+              aria-label="放大終端"
+              data-icon="expand"
+            ></button>
+          </div>
+          <div id="terminal" aria-label="互動 Linux 終端機"></div>
+        </section>
+      </div>
+    </main>
+    <footer>
+      <span><i class="status-led" id="led"></i><span id="footStatus">正在準備工作區</span></span
+      ><span class="footer-right" id="memory">wasm / arm64</span>
+    </footer>
+    <dialog id="dialog">
+      <form method="dialog">
+        <button class="icon close" aria-label="關閉" data-icon="x"></button>
+      </form>
+      <div id="dialogBody"></div>
+    </dialog>
+    <div id="toast" role="status"></div>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
