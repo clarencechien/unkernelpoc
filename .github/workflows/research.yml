@@ -14,6 +14,7 @@ on:
     paths:
       - '.github/workflows/research.yml'
       - 'research/experiment.mjs'
+      - 'research/catalog.mjs'
       - 'research/pi.mjs'
       - 'research/search.mjs'
       - 'research/start-local-model.sh'
@@ -79,3 +80,17 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: node research/publish.mjs "$RUNNER_TEMP/notebook/report.md"
+      - uses: actions/checkout@v4
+        with:
+          ref: research-data
+          path: notebook-data
+      - name: Refresh the public report index
+        working-directory: notebook-data
+        run: |
+          node ../research/catalog.mjs .
+          git add report-index.json
+          if ! git diff --cached --quiet; then
+            git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m 'Refresh public experiment index'
+            git pull --rebase origin research-data
+            git push origin HEAD:research-data
+          fi

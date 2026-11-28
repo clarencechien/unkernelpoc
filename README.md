@@ -171,6 +171,8 @@ npm run dev
 
 ## 研究 unlinux 與 VPS 研究筆記
 
+[公開 HTML 實驗報告](https://clarencechien.github.io/unkernelpoc/research/) 會顯示最新量測與 Pi 筆記，點選目錄可分享單篇報告。公開頁只讀取研究報告；提交指令請使用 VPS 研究頁。
+
 **Research unlinux** 會在每週一 11:37（台北時間）及研究流程更新後執行，也可以在 Actions 手動選擇實驗。它開機進入 ARM64 Alpine，比較多次執行與批次執行的耗時，核對輸出後才產生報告。每份 Markdown 都記錄原始樣本、中位數、測試 commit、環境及適用範圍。Pi 會參考上一份報告，查詢相關上游專案、提出應用情境，並為下次自動執行挑選實驗及資料量。初始題目涵蓋專案檔案讀取與檔案索引。這些結果量的是客體操作，瀏覽器頁面載入速度需另測。[研究 Action](https://github.com/clarencechien/unkernelpoc/actions/workflows/research.yml) · [已提交的研究報告](https://github.com/clarencechien/unkernelpoc/tree/research-data/reports)
 
 研究 job 預設在 runner CPU 上啟動 llama.cpp 與固定版本的 Qwen2.5-3B-Instruct（Q4_K_M）。首次下載約 2.1 GB，核對 SHA-256 後可由 Actions cache 重用。Pi 在每次 job 內連線到本機模型。可在 Actions 設定 `RESEARCH_MODEL_KEY` secret 及 `RESEARCH_MODEL_URL`、`RESEARCH_MODEL` variables 來改用自己的 OpenAI 相容服務，省去本地模型下載與推論。遇到模型服務失敗仍會提交實測資料，並在報告註明。Pi 預設能搜尋公開 GitHub 專案、讀取上游文件；設定 `BRAVE_SEARCH_API_KEY` secret 可搜尋一般網頁。獨立的發布 job 只把報告新增至 `research-data` 分支的 `reports/`。Fork 自架時先建立該分支。

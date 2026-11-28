@@ -69,6 +69,8 @@ for (const [from, to] of [
   ['addon-fit/LICENSE', 'FIT-LICENSE'],
 ])
   await cp('node_modules/@xterm/' + from, 'dist/vendor/' + to);
+await cp('node_modules/markdown-it/dist/markdown-it.min.js', 'dist/vendor/markdown-it.min.js');
+await cp('node_modules/markdown-it/LICENSE', 'dist/vendor/MARKDOWN-IT-LICENSE');
 // Keep every deployable file below GitHub's browser-upload limit.
 const manifestPath = 'dist/packs/devtools.json';
 const { file, ...manifest } = JSON.parse(await readFile(manifestPath, 'utf8'));
