@@ -22,8 +22,8 @@ function session(name) {
   node.className = 'tty';
   $('terminal').append(node);
   const term = new Terminal({
-    fontFamily: '"IBM Plex Mono",Consolas,monospace',
-    fontSize: 13,
+    fontFamily: getComputedStyle(document.documentElement).getPropertyValue('--code-font').trim(),
+    fontSize: 14,
     scrollback: 1500,
     cursorBlink: true,
     theme: {

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, rm, truncate } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, truncate, writeFile as hostWrite } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
@@ -8,6 +8,7 @@ import {
   bundledKernelUrl,
   createImageFromKwsparse,
   createKernel,
+  nodeFs,
 } from 'unkernel/node';
 import { compileKernel } from '../public/kernel.js';
 import { installDev } from '../public/devtools.js';
@@ -87,6 +88,19 @@ test(
       }
       assert.equal(result?.status, 200, transcript);
       assert.match(await result.text(), /網站已更新/);
+      const hostDir = join(dir, 'mounted-project');
+      await mkdir(hostDir);
+      const mount = await vm.mount('/mnt/project', nodeFs(hostDir));
+      await hostWrite(join(hostDir, 'input.txt'), 'written outside Linux');
+      assert.equal(await exec(vm, 'cat', ['/mnt/project/input.txt']), 'written outside Linux');
+      await exec(
+        vm,
+        'node',
+        ['-e', "require('node:fs').writeFileSync('output.txt','created by Node')"],
+        { cwd: '/mnt/project' },
+      );
+      assert.equal(await readFile(join(hostDir, 'output.txt'), 'utf8'), 'created by Node');
+      await mount.unmount();
       await run('sync', []);
       await vm.stop();
       vm = await start();

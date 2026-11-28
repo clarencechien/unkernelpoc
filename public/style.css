@@ -7,6 +7,8 @@
   --muted: #a1a6ae;
   --ink: #e5e7e8;
   --lime: #c0f483;
+  --code-font:
+    Consolas, 'SFMono-Regular', Menlo, Monaco, 'Liberation Mono', 'Courier New', monospace;
   --mono: 'IBM Plex Mono', 'SFMono-Regular', Consolas, monospace;
   font-family: Inter, 'Noto Sans TC', system-ui, sans-serif;
   color: var(--ink);
@@ -174,6 +176,18 @@ svg.ico {
   gap: 8px;
   padding: 7px 11px;
   font: 550 0.9rem var(--mono);
+}
+.project strong,
+#projectCrumb {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#projectCrumb {
+  font-weight: inherit;
+}
+.head-actions {
+  flex-wrap: wrap;
 }
 .project svg {
   color: #a4aaad;
@@ -419,7 +433,8 @@ h1 {
 .gutter,
 .code-wrap pre,
 #editor {
-  font: 0.84rem/1.72 var(--mono);
+  font: 14px/1.5 var(--code-font);
+  font-variant-ligatures: none;
   tab-size: 2;
   margin: 0;
   padding: 12px 0;
@@ -774,4 +789,13 @@ dialog a {
 .dialog-result {
   margin-top: 10px;
 }
-.tutorial-link{color:var(--lime);text-decoration:none;font-size:.9rem;padding:4px 8px}.tutorial-link:hover,.tutorial-link:focus-visible{text-decoration:underline}
+.tutorial-link {
+  color: var(--lime);
+  text-decoration: none;
+  font-size: 0.9rem;
+  padding: 4px 8px;
+}
+.tutorial-link:hover,
+.tutorial-link:focus-visible {
+  text-decoration: underline;
+}

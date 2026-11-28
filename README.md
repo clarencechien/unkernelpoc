@@ -20,6 +20,14 @@
 
 預設的單頁快照會從客體的 HTTP 伺服器讀取實際 HTML、樣式、一般腳本與圖片，再在隔離的 iframe 顯示。內建靜態伺服器使用 8000 埠。多頁網站、ES 模組或動態 API 可切換到 **HTTP 連接埠** 模式，透過 Service Worker 轉送 HTTP 請求到該分頁的 Linux。WebSocket、HMR 與長時間串流沒有納入這個精簡橋接，變更後可手動重新預覽。
 
+## 開啟電腦上的資料夾
+
+在桌面 Chrome 或 Edge 開啟工作區，等 Linux 啟動後點 **開啟本機資料夾**，選取目錄並授予讀寫權限。檔案總管會顯示目錄內容，新的終端與 AI CLI 會從 `/mnt/project` 開始。編輯器儲存與終端寫檔會直接更新所選目錄。從電腦上的其他編輯器修改後，點檔案總管旁的重新整理即可讀回。原本開啟的終端可執行 `cd /mnt/project`。
+
+本機資料夾的靜態預覽使用 8001 埠。點 **關閉本機資料夾** 會重新啟動客體並回到內建專案。下次開啟資料夾時會再請你選取。目錄挑選需要 HTTPS 或 localhost，以及瀏覽器允許網站讀寫檔案。掛載提供一般檔案的讀寫與改名。符號連結、硬連結及部分瀏覽器的目錄改名受限，依賴這些操作的套件可以安裝在客體磁碟。
+
+[色票採集所示範網站](https://clarencechien.github.io/unkernelpoc/demo/) 是用工作區編輯器建立的互動單頁網站。將 [demo 原始檔](public/demo) 放在同一個目錄並掛載，安裝 Node.js 後在終端執行 `node server.cjs`。將預覽埠設為 **3000**，按「下一組色票」即可切換北海岸、大稻埕和阿里山三組色彩。
+
 ## AI CLI
 
 從環境設定選 **2 GiB**，重新開機後點左側工具。每個工具使用獨立的互動式 PTY，終端右上角可以放大。已安裝的工具保存在客體的 home。
@@ -105,3 +113,7 @@ npm run dev
 測試用 ARM64 客體完成檔案編輯、HTTP 讀回、Node 與 npm 執行、Git 提交、重開機後讀回網站與提交紀錄。另經開發環境的 HTTPS 代理，使用正常 TLS 驗證複製了 GitHub 公開儲存庫。四個 AI CLI 均有原生啟動測試，Codex 和 Antigravity 到達登入選單，OpenCode 的客體服務回傳 HTTP 200。GitHub Pages 已完成正式部署；登入後的模型回合與線上 Wisp 端點尚未完成端到端驗證。
 
 [unkernel 固定版本](https://github.com/pithings/unkernel/releases/tag/v0.2.0-261127-3b71fa5) 提供核心與映像。[darkhttpd](https://github.com/emikulic/darkhttpd/tree/v1.16) 提供專案靜態伺服器。授權檔隨資產附上。開發工具包、glibc 相容層及靜態伺服器的重建入口分別是 `scripts/fetch-pack.py`、`scripts/rebuild-glibc.mjs`、`scripts/rebuild-httpd.sh`。
+
+### 重跑掛載與網站預覽驗收
+
+啟動本機編譯版工作區後，在另一個終端執行 `npm run test:browser`。測試預設連到 `http://localhost:5173/` 並啟動 `/usr/bin/chromium`，可用 `STUDIO_URL` 與 `CHROME_BIN` 指定其他位置。測試用瀏覽器私有儲存空間（OPFS）的真實目錄 handle 取代系統挑選視窗，其餘步驟都走工作區介面，包括安裝工具、終端執行 Node 及按鈕互動。`npm test` 另外會將暫存的實體目錄掛入 Linux，驗證雙向讀寫。
