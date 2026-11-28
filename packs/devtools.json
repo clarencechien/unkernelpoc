@@ -1,0 +1,18 @@
+{
+  "bytes": 75863592,
+  "sha256": "42d85715513bc7c70438f7bda5dc2677e730fcdf7581b88fde11b5e836627477",
+  "platform": "linux-arm64",
+  "versions": {
+    "node": "24.22.3",
+    "npm": "11.19.1",
+    "git": "2.54.1",
+    "gh": "2.83.2"
+  },
+  "parts": [
+    "devtools-42d8571551-0.bin",
+    "devtools-42d8571551-1.bin",
+    "devtools-42d8571551-2.bin",
+    "devtools-42d8571551-3.bin",
+    "devtools-42d8571551-4.bin"
+  ]
+}
