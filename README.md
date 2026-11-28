@@ -4,6 +4,23 @@
 
 開發工作區位於網站首頁。[OpenCode 實作教學](public/tutorial/index.html) 發布在站內的 `tutorial/`，包含提示詞、Node.js 啟動指令、互動 Welcome Page 與可下載的參考原始碼。
 
+## 哪些功能沿用 unkernel，哪些由 unlinux 實作？
+
+unkernel 負責在瀏覽器內執行 Linux。unlinux 直接使用上游發布的 WebAssembly 核心、JavaScript SDK 和 Alpine 映像，沒有修改上游核心原始碼。這個 repo 的主要工作，是讓編輯器、終端、AI CLI 和網站預覽操作同一個專案目錄。[unkernel 上游](https://github.com/pithings/unkernel) · [本站建置腳本](scripts/build.mjs)
+
+| 功能 | 直接沿用的元件 | unlinux 實作的部分 |
+| --- | --- | --- |
+| Linux 開機與磁碟 | unkernel 的 ARM64 執行環境、Alpine 映像與持久磁碟 | 開機流程、記憶體設定與初始專案 |
+| 編輯器與終端 | unkernel 的程序與虛擬終端（PTY）、xterm.js 的終端畫面 | 檔案樹、文字編輯器、儲存衝突檢查與多終端切換 |
+| 本機資料夾 | 瀏覽器提供目錄讀寫權限，unkernel 提供 9p 與 `vm.mount()` | 將選取的資料夾掛到 `/mnt/project`，把 Linux 的讀寫與改名傳回本機 |
+| 網站預覽 | unkernel 的 `vm.fetch()` 可讀取客體內的 HTTP 服務 | 在工作區顯示預覽、切換連接埠，透過 Service Worker 轉送多頁網站的請求 |
+| Node.js、Git 與 AI CLI | Node.js、npm、Git、gh，以及 Claude Code、Codex、agy、OpenCode 的發行檔 | 打包 ARM64 開發工具、按需安裝與校驗，以及在目前專案目錄啟動工具 |
+| VPS 自架 | unkernel 的 Wisp 用戶端、第三方 Wisp 伺服器與 Caddy | 工作區和中繼的 Docker 映像、Compose、登入驗證及端到端測試 |
+
+**本專案維護的程式與設定共 3,968 行**。其中工作區介面與瀏覽器整合占 2,471 行，建置與工具打包 664 行，測試 351 行，教學與範例 292 行，設定 190 行。統計包含空白行，排除第三方檔案、壓縮包、README 與套件鎖檔。[原始碼統計版本 356ad91](https://github.com/clarencechien/unkernelpoc/tree/356ad91)
+
+**GitHub Pages 發布檔案合計 83.40 MiB**。按檔案大小計算，unkernel SDK、核心與 Alpine 映像占 11.20%，其他第三方元件與重新打包的工具占 88.68%，專案自己的前端、腳本與範例占 0.11%。最大的一項是 72.35 MiB 的 Node.js、npm、Git 與 gh 工具包，選用時才下載。百分比各自四捨五入。[發布體積統計版本 a98db44](https://github.com/clarencechien/unkernelpoc/tree/a98db44)
+
 ## 開發另一個網站
 
 1. 使用支援 WebAssembly JSPI 的桌面瀏覽器，以 HTTPS 或 localhost 開啟工作區。等候右上角顯示「執行中」。
