@@ -69,6 +69,14 @@ async function render(entry) {
     out = taskList.filter((s) => s.startsWith('results/'));
   entry = entry || r[0] || out[0] || c[0] || '';
   const body = entry ? await entryStore(entry).read(entry) : '';
+  const resultPath = entry.startsWith('commands/') ? entry.replace('commands/', 'results/') : '';
+  const resultLink = all.has(resultPath)
+    ? '<p><a href="' + link(resultPath) + '">閱讀這項指令的結果 →</a></p>'
+    : '';
+  const visibleBody = body.replace(
+    /^<!-- (?:reference: [\w/-]+\.md|next: (?:files|metadata) (?:8|32|64)) -->$/gm,
+    '',
+  );
   const store = entry ? entryStore(entry) : null;
   const source = store
     ? 'https://github.com/' + store.repo + '/blob/' + encodeURIComponent(store.branch) + '/' + entry
@@ -76,7 +84,8 @@ async function render(entry) {
   return `<!DOCTYPE html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>研究筆記 · unlinux</title><link rel="stylesheet" href="${route}research.css"><header><a href="${route}">unlinux / 研究筆記</a><a href="/">開發工作區 ↗</a></header>
 <main><aside><h2>筆記索引</h2>${group('unlinux 效能研究', r, all)}${group('VPS 任務', c, all)}${group('VPS 結果', out, all)}<a href="${entry ? link(entry) : route}">重新整理</a></aside>
-<div><article>${body ? md.render(body) : '<h1>研究筆記</h1><p>目前沒有報告。</p>'}
+<div><article>${body ? md.render(visibleBody) : '<h1>研究筆記</h1><p>目前沒有報告。</p>'}
+${resultLink}
 ${source ? '<p class="source"><a href="' + escape(source) + '">在 GitHub 查看 Markdown ↗</a></p>' : ''}</article>
 <section><h2>下達 VPS 研究指令</h2>${
     configured

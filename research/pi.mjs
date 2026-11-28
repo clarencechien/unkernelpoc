@@ -27,8 +27,8 @@ export async function askPi(prompt, env = process.env) {
               {
                 id: model,
                 name: model,
-                contextWindow: 64000,
-                maxTokens: 3500,
+                contextWindow: model === 'unlinux-local' ? 8192 : 64000,
+                maxTokens: model === 'unlinux-local' ? 720 : 3500,
                 compat: { supportsDeveloperRole: false },
               },
             ],

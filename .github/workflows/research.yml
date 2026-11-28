@@ -16,6 +16,7 @@ on:
       - 'research/experiment.mjs'
       - 'research/pi.mjs'
       - 'research/search.mjs'
+      - 'research/start-local-model.sh'
 permissions: {}
 concurrency:
   group: unlinux-research
@@ -24,10 +25,11 @@ jobs:
   measure:
     if: github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
+    env:
+      HAS_MODEL_KEY: ${{ secrets.RESEARCH_MODEL_KEY != '' }}
     permissions:
       contents: read
-      models: read
     steps:
       - uses: actions/checkout@v4
         with:
@@ -36,13 +38,22 @@ jobs:
         with:
           node-version: 24
       - run: npm ci && npm ci --prefix research --ignore-scripts && npm run build
+      - name: Cache the CPU model
+        if: env.HAS_MODEL_KEY == 'false'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/unlinux-model
+          key: qwen2.5-3b-gguf-626b4a66
+      - name: Start local inference
+        if: env.HAS_MODEL_KEY == 'false'
+        run: bash research/start-local-model.sh
       - name: Benchmark and investigate
         env:
           RESEARCH_TOPIC: ${{ inputs.topic || 'auto' }}
           RESEARCH_READ_TOKEN: ${{ github.token }}
-          RESEARCH_MODEL_URL: ${{ vars.RESEARCH_MODEL_URL || 'https://models.github.ai/inference' }}
-          RESEARCH_MODEL: ${{ vars.RESEARCH_MODEL || 'openai/gpt-4.1-mini' }}
-          RESEARCH_MODEL_KEY: ${{ secrets.RESEARCH_MODEL_KEY || github.token }}
+          RESEARCH_MODEL_URL: ${{ (env.HAS_MODEL_KEY == 'true' && (vars.RESEARCH_MODEL_URL || 'https://api.openai.com/v1')) || 'http://127.0.0.1:11450/v1' }}
+          RESEARCH_MODEL: ${{ (env.HAS_MODEL_KEY == 'true' && (vars.RESEARCH_MODEL || 'gpt-4.1-mini')) || 'unlinux-local' }}
+          RESEARCH_MODEL_KEY: ${{ secrets.RESEARCH_MODEL_KEY || 'local-inference' }}
           BRAVE_SEARCH_API_KEY: ${{ secrets.BRAVE_SEARCH_API_KEY }}
         run: node research/experiment.mjs "$RUNNER_TEMP/report.md"
       - uses: actions/upload-artifact@v4

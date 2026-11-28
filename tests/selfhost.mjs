@@ -19,6 +19,12 @@ try {
   page.setDefaultTimeout(120000);
   await page.goto(origin);
   await page.getByText('執行中', { exact: true }).waitFor();
+  const notebook = await context.newPage();
+  const notebookLink = page.getByRole('link', { name: '研究筆記' });
+  const response = await notebook.goto(new URL(await notebookLink.getAttribute('href'), origin).href);
+  assert.equal(response.status(), 200);
+  await notebook.getByRole('heading', { name: '下達 VPS 研究指令' }).waitFor();
+  await notebook.close();
   await page.locator('#settings').click();
   const relay = await page.locator('#wisp').inputValue();
   assert.equal(relay, origin.replace('https:', 'wss:') + '/wisp/');
