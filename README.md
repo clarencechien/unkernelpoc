@@ -2,6 +2,8 @@
 
 在 GitHub Pages 上開一個 ARM64 Alpine Linux 工作區。編輯器、AI CLI、Git 和 Node.js 使用同一份客體檔案。首次開機會建立可修改的 Signal Garden 範例網站，位置是 `/home/user/my-site`。整個 IDE 以靜態檔案發布。
 
+開發工作區位於網站首頁。[OpenCode 實作教學](public/tutorial/index.html) 發布在站內的 `tutorial/`，包含提示詞、Node.js 啟動指令、互動 Welcome Page 與可下載的參考原始碼。
+
 ## 開發另一個網站
 
 1. 使用支援 WebAssembly JSPI 的桌面瀏覽器，以 HTTPS 或 localhost 開啟工作區。等候右上角顯示「執行中」。

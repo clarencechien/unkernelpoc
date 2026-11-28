@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>用 OpenCode 做一個 Node.js Welcome Page · unlinux 教學</title>
+  <link rel="icon" href="../mark.svg"><link rel="stylesheet" href="./lesson.css">
+</head>
+<body>
+  <header><nav aria-label="主導覽"><a class="brand" href="../"><img src="../mark.svg" alt="">unlinux<span>_</span></a><a href="../">開發工作區</a><a href="./" aria-current="page">教學</a></nav></header>
+  <main>
+    <div class="intro">
+      <div><p class="kicker">OpenCode × Node.js</p><h1>讓你的首頁<br>跟訪客打招呼。</h1>
+        <p>把需求交給 OpenCode，讓它建立兩個檔案。你會用 Node.js 送出首頁，再從工作區預覽它如何回應訪客的名字。</p>
+        <a class="primary" href="#prepare">開始實作</a>
+      </div>
+      <figure><figcaption>完成範例 <span>可以直接試用</span></figcaption><iframe src="./welcome/" title="互動 Welcome Page 成品" sandbox="allow-scripts allow-forms"></iframe></figure>
+    </div>
+    <div class="lesson">
+      <aside><nav aria-label="教學步驟"><strong>本課步驟</strong><a href="#prepare">準備工作區</a><a href="#generate">讓 OpenCode 寫程式</a><a href="#run">啟動 Node.js</a><a href="#verify">預覽與驗收</a></nav></aside>
+      <article>
+        <section id="prepare"><h2>準備工作區</h2>
+          <p>若已經開著工作區，切回原分頁；第一次使用可<a href="../" target="_blank" rel="noopener">另開開發工作區</a>，保留這份教學供對照。</p>
+          <ol><li>在齒輪「環境設定」選擇 <b>2 GiB · AI CLI</b>，填入允許本站來源的 Wisp 中繼，再儲存並重新開機。</li><li>點「Node.js / npm」安裝開發工具，再點「OpenCode → 安裝並啟動」。依 OpenCode 的畫面連接你的模型供應商並選擇模型。</li></ol>
+          <p>沒有中繼或模型帳號時，仍可試用上方成品，也可以用下方的參考檔在 Node.js 中執行。</p>
+        </section>
+        <section id="generate"><h2>讓 OpenCode 寫程式</h2><p>把以下需求貼進 <b>OpenCode 對話框</b>。檢查它提出的檔案路徑，再允許寫入。完成後，在檔案總管按重新整理，展開 <code>welcome/</code> 查看產生的程式碼。</p>
+          <div class="snippet"><div><span>給 OpenCode 的提示詞</span><button data-copy="prompt">複製提示詞</button></div><pre id="prompt">在目前的 my-site 專案裡建立 welcome/index.html 和 welcome/server.cjs，保留既有檔案。如果 welcome 已存在且有內容，先問我再修改。
+首頁標題是「Hello, World!」。加上一個有標籤的姓名輸入框與「打招呼」按鈕。提交後用 textContent 顯示「Hello, Ada!」這樣的問候；空白姓名顯示「Hello, World!」。讓手機也容易閱讀。
+用 Node.js 內建的 node:http 在 127.0.0.1:3000 提供這個 HTML。首頁回傳 HTTP 200 和 UTF-8，未知路徑回傳 404。不要安裝任何套件。
+完成後列出你建立的檔案，告訴我如何啟動，讓我自己執行伺服器。</pre></div>
+        </section>
+        <section id="run"><h2>啟動 Node.js</h2><p>在工作區點「新終端」，保留 OpenCode 的對話。在新開的 <b>Shell</b> 執行下面的指令，並讓這個終端保持開啟。</p>
+          <div class="snippet"><div><span>Linux Shell</span><button data-copy="command">複製指令</button></div><pre id="command">cd /home/user/my-site/welcome
+node server.cjs</pre></div>
+          <p>如果終端顯示 <code>EADDRINUSE</code>，切回正在使用 3000 埠的終端，按 <kbd>Ctrl</kbd> + <kbd>C</kbd> 停止舊伺服器，再執行一次。</p>
+        </section>
+        <section id="verify"><h2>預覽與驗收</h2>
+          <ol><li>點「網站預覽」網址列右側的「切換連接埠」，輸入 <b>3000</b>，使用「單頁快照」開啟預覽。</li><li>輸入 <b>Ada</b> 後按「打招呼」，檢查標題是否變成 <b>Hello, Ada!</b>。清空姓名再送出，確認它回到 <b>Hello, World!</b>。</li><li>回到 OpenCode，請它「把問候語改成繁體中文，保留空白姓名時的預設問候」。重新執行預覽，檢查變更。</li></ol>
+          <details><summary>查看或下載可執行的參考專案</summary><p>將兩個檔案放在同一個資料夾，執行 <code>node server.cjs</code>。在工作區內可透過檔案總管建立對應路徑，再把檔案內容貼進編輯器儲存。</p><p><a href="./welcome/index.html" download>下載 index.html</a> · <a href="./welcome/server.cjs" download>下載 server.cjs</a> · <a href="./welcome/">開啟參考首頁</a></p></details>
+        </section>
+      </article>
+    </div>
+  </main>
+  <script type="module" src="./lesson.js"></script>
+</body></html>

@@ -774,3 +774,4 @@ dialog a {
 .dialog-result {
   margin-top: 10px;
 }
+.tutorial-link{color:var(--lime);text-decoration:none;font-size:.9rem;padding:4px 8px}.tutorial-link:hover,.tutorial-link:focus-visible{text-decoration:underline}
