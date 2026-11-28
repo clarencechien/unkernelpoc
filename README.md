@@ -71,7 +71,7 @@ relay.example {
 
 ## 發布到 GitHub Pages
 
-**從原始碼部署**。將專案內容連同隱藏的 `.github/workflows/pages.yml` 推送到儲存庫的 `main` 分支。到 **Settings → Pages → Build and deployment → Source** 選擇 **GitHub Actions**。在 **Actions → Deploy unlinux** 執行工作流程，或再推送一次。工作流程使用 Node 24，建置、執行客體整合測試，然後發布 `dist/`。若預設分支另有名稱，調整工作流程的 `branches`。
+**本儲存庫的正式站**。[開發工作區](https://clarencechien.github.io/unkernelpoc/) 與 [OpenCode 教學](https://clarencechien.github.io/unkernelpoc/tutorial/) 共用一個 GitHub Pages 站點。原始碼在 `main`。推送至 `main` 會執行 **Build unlinux**，建置、測試並上傳可下載的 Pages artifact。正式站採用 **Deploy from a branch → gh-pages → /(root)**。發布新版時，將測試通過的 `dist/` 內容連同 `.nojekyll` 提交到 `gh-pages`，GitHub 就會自動部署。
 
 **從靜態包部署**。把靜態 ZIP 解壓後的檔案連同 `.nojekyll` 放到 Pages 發布分支的根目錄，選擇 **Deploy from a branch**。靜態包中每個檔案最多 16 MiB，可透過 GitHub 網頁上傳或用 Git 推送。應用程式使用相對 URL，支援 `https://帳號.github.io/儲存庫/`。直接雙擊本機 HTML 的 `file://` 方式無法啟動客體。
 
@@ -102,6 +102,6 @@ npm run dev
 
 ## 驗證與來源
 
-測試用 ARM64 客體完成檔案編輯、HTTP 讀回、Node 與 npm 執行、Git 提交、重開機後讀回網站與提交紀錄。另經開發環境的 HTTPS 代理，使用正常 TLS 驗證複製了 GitHub 公開儲存庫。四個 AI CLI 均有原生啟動測試，Codex 和 Antigravity 到達登入選單，OpenCode 的客體服務回傳 HTTP 200。登入後的模型回合、實際 Pages 網址、瀏覽器渲染與線上 Wisp 端點未在交付環境完成端到端驗證。
+測試用 ARM64 客體完成檔案編輯、HTTP 讀回、Node 與 npm 執行、Git 提交、重開機後讀回網站與提交紀錄。另經開發環境的 HTTPS 代理，使用正常 TLS 驗證複製了 GitHub 公開儲存庫。四個 AI CLI 均有原生啟動測試，Codex 和 Antigravity 到達登入選單，OpenCode 的客體服務回傳 HTTP 200。GitHub Pages 已完成正式部署；登入後的模型回合與線上 Wisp 端點尚未完成端到端驗證。
 
 [unkernel 固定版本](https://github.com/pithings/unkernel/releases/tag/v0.2.0-261127-3b71fa5) 提供核心與映像。[darkhttpd](https://github.com/emikulic/darkhttpd/tree/v1.16) 提供專案靜態伺服器。授權檔隨資產附上。開發工具包、glibc 相容層及靜態伺服器的重建入口分別是 `scripts/fetch-pack.py`、`scripts/rebuild-glibc.mjs`、`scripts/rebuild-httpd.sh`。
