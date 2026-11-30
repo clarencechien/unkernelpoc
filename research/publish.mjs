@@ -1,15 +1,12 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { verifiedReport } from './verified-report.mjs';
 
 const { GITHUB_RUN_ID: id, GITHUB_RUN_ATTEMPT: attempt } = process.env;
 if (!/^\d+$/.test(id) || !/^\d+$/.test(attempt)) throw Error('Invalid run ID');
 const dir = process.argv[2];
-const report = await readFile(join(dir, 'report.md'), 'utf8');
+let report = await readFile(join(dir, 'report.md'), 'utf8');
 if (!report.trim() || Buffer.byteLength(report) > 160000) throw Error('Invalid report');
-await mkdir('reports', { recursive: true });
-await writeFile('reports/run-' + id.padStart(14, '0') + '-' + attempt + '.md', report, {
-  flag: 'wx',
-});
 let checkpoint;
 try {
   checkpoint = await readFile(join(dir, 'study.json'), 'utf8');
@@ -25,6 +22,11 @@ if (checkpoint !== undefined) {
     Buffer.byteLength(checkpoint) > 160000
   )
     throw Error('Invalid checkpoint');
+  report = verifiedReport(report, state);
   await mkdir('studies', { recursive: true });
   await writeFile('studies/file-index.json', checkpoint);
 }
+await mkdir('reports', { recursive: true });
+await writeFile('reports/run-' + id.padStart(14, '0') + '-' + attempt + '.md', report, {
+  flag: 'wx',
+});
