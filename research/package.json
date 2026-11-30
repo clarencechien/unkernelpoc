@@ -5,5 +5,8 @@
   "dependencies": {
     "@earendil-works/pi-coding-agent": "1.7.0",
     "markdown-it": "14.1.1"
+  },
+  "devDependencies": {
+    "quickjs-emscripten": "0.31.0"
   }
 }

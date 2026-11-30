@@ -1,14 +1,30 @@
-import { readFile } from 'node:fs/promises';
-import { repository } from './store.mjs';
-const {
-  GITHUB_REPOSITORY: repo,
-  GITHUB_TOKEN: token,
-  GITHUB_RUN_ID: id,
-  GITHUB_RUN_ATTEMPT: attempt,
-} = process.env;
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+
+const { GITHUB_RUN_ID: id, GITHUB_RUN_ATTEMPT: attempt } = process.env;
 if (!/^\d+$/.test(id) || !/^\d+$/.test(attempt)) throw Error('Invalid run ID');
-const store = repository(repo, 'research-data', token);
-const body = await readFile(process.argv[2], 'utf8');
-const path = 'reports/run-' + id.padStart(14, '0') + '-' + attempt + '.md';
-await store.create(path, body);
-console.log('https://github.com/' + repo + '/blob/research-data/' + path);
+const dir = process.argv[2];
+const report = await readFile(join(dir, 'report.md'), 'utf8');
+if (!report.trim() || Buffer.byteLength(report) > 160000) throw Error('Invalid report');
+await mkdir('reports', { recursive: true });
+await writeFile('reports/run-' + id.padStart(14, '0') + '-' + attempt + '.md', report, {
+  flag: 'wx',
+});
+let checkpoint;
+try {
+  checkpoint = await readFile(join(dir, 'study.json'), 'utf8');
+} catch (error) {
+  if (error.code !== 'ENOENT') throw error;
+}
+if (checkpoint !== undefined) {
+  const state = JSON.parse(checkpoint);
+  if (
+    !['open', 'converged', 'inconclusive'].includes(state.status) ||
+    !Array.isArray(state.rounds) ||
+    state.rounds.length > 12 ||
+    Buffer.byteLength(checkpoint) > 160000
+  )
+    throw Error('Invalid checkpoint');
+  await mkdir('studies', { recursive: true });
+  await writeFile('studies/file-index.json', checkpoint);
+}

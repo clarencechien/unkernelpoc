@@ -7,6 +7,10 @@ on:
         type: choice
         options: [auto, files, metadata]
         default: auto
+      restart:
+        description: 從新的工作量重新研究（auto）
+        type: boolean
+        default: false
   schedule:
     - cron: '37 3 * * 1'
   push:
@@ -14,6 +18,9 @@ on:
     paths:
       - '.github/workflows/research.yml'
       - 'research/experiment.mjs'
+      - 'research/adaptive.mjs'
+      - 'research/study.mjs'
+      - 'research/package*.json'
       - 'research/catalog.mjs'
       - 'research/pi.mjs'
       - 'research/search.mjs'
@@ -26,7 +33,9 @@ jobs:
   measure:
     if: github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
+    outputs:
+      active: ${{ steps.study.outputs.active }}
     env:
       HAS_MODEL_KEY: ${{ secrets.RESEARCH_MODEL_KEY != '' }}
     permissions:
@@ -35,20 +44,45 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: research-data
+          path: study-data
+          persist-credentials: false
+      - name: Check whether the study needs more evidence
+        id: study
+        env:
+          STUDY_KEY: ${{ hashFiles('research/adaptive.mjs', 'research/study.mjs', 'public/guest.js', 'public/kernel.js', 'package-lock.json', 'research/package-lock.json') }}
+          STUDY_RESTART: ${{ inputs.restart || false }}
+          RESEARCH_TOPIC: ${{ inputs.topic || 'auto' }}
+        run: |
+          echo "STUDY_KEY=$STUDY_KEY" >> "$GITHUB_ENV"
+          echo "STUDY_RESTART=$STUDY_RESTART" >> "$GITHUB_ENV"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          const path = 'study-data/studies/file-index.json';
+          const s = fs.existsSync(path) ? JSON.parse(fs.readFileSync(path,'utf8')) : {};
+          const active = process.env.RESEARCH_TOPIC !== 'auto' || process.env.STUDY_RESTART === 'true' ||
+            s.key !== process.env.STUDY_KEY || !['converged','inconclusive'].includes(s.status);
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'active=' + active + '\n');
+          JS
       - uses: actions/setup-node@v4
+        if: steps.study.outputs.active == 'true'
         with:
           node-version: 24
-      - run: npm ci && npm ci --prefix research --ignore-scripts && npm run build
+      - if: steps.study.outputs.active == 'true'
+        run: npm ci && npm ci --prefix research --ignore-scripts && node --test research/tests/adaptive.mjs && npm run build
       - name: Cache the CPU model
-        if: env.HAS_MODEL_KEY == 'false'
+        if: steps.study.outputs.active == 'true' && env.HAS_MODEL_KEY == 'false'
         uses: actions/cache@v4
         with:
           path: ~/.cache/unlinux-model
           key: qwen2.5-3b-gguf-626b4a66
       - name: Start local inference
-        if: env.HAS_MODEL_KEY == 'false'
+        if: steps.study.outputs.active == 'true' && env.HAS_MODEL_KEY == 'false'
         run: bash research/start-local-model.sh
       - name: Benchmark and investigate
+        if: steps.study.outputs.active == 'true'
         env:
           RESEARCH_TOPIC: ${{ inputs.topic || 'auto' }}
           RESEARCH_READ_TOKEN: ${{ github.token }}
@@ -56,14 +90,22 @@ jobs:
           RESEARCH_MODEL: ${{ (env.HAS_MODEL_KEY == 'true' && (vars.RESEARCH_MODEL || 'gpt-4.1-mini')) || 'unlinux-local' }}
           RESEARCH_MODEL_KEY: ${{ secrets.RESEARCH_MODEL_KEY || 'local-inference' }}
           BRAVE_SEARCH_API_KEY: ${{ secrets.BRAVE_SEARCH_API_KEY }}
-        run: node research/experiment.mjs "$RUNNER_TEMP/report.md"
+        run: |
+          mkdir -p "$RUNNER_TEMP/notebook"
+          if [ "$RESEARCH_TOPIC" = auto ]; then
+            node research/study.mjs study-data/studies/file-index.json "$RUNNER_TEMP/notebook" study-data
+          else
+            node research/experiment.mjs "$RUNNER_TEMP/notebook/report.md"
+          fi
       - uses: actions/upload-artifact@v4
+        if: steps.study.outputs.active == 'true'
         with:
           name: research-report
-          path: ${{ runner.temp }}/report.md
+          path: ${{ runner.temp }}/notebook/
           if-no-files-found: error
   publish:
     needs: measure
+    if: needs.measure.outputs.active == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 3
     permissions:
@@ -76,21 +118,23 @@ jobs:
         with:
           name: research-report
           path: ${{ runner.temp }}/notebook
-      - name: Commit the report on the data branch
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: node research/publish.mjs "$RUNNER_TEMP/notebook/report.md"
       - uses: actions/checkout@v4
         with:
           ref: research-data
           path: notebook-data
-      - name: Refresh the public report index
+      - name: Commit measurements, checkpoint and public index together
         working-directory: notebook-data
         run: |
+          node ../research/publish.mjs "$RUNNER_TEMP/notebook"
           node ../research/catalog.mjs .
-          git add report-index.json
+          git add reports report-index.json
+          if [ -f "$RUNNER_TEMP/notebook/study.json" ]; then git add studies/file-index.json; fi
           if ! git diff --cached --quiet; then
-            git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m 'Refresh public experiment index'
-            git pull --rebase origin research-data
-            git push origin HEAD:research-data
+            git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m "Record experiment $GITHUB_RUN_ID and refresh report index"
+            for attempt in 1 2 3; do
+              git pull --rebase origin research-data
+              if git push origin HEAD:research-data; then exit 0; fi
+              sleep "$attempt"
+            done
+            exit 1
           fi
