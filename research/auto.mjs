@@ -13,7 +13,8 @@ async function pick(prompt, field, options, explain = false) {
   const properties = {
     [field]: { type: typeof options[0] === 'number' ? 'integer' : 'string', enum: options },
   };
-  if (explain) properties.hypothesis = { type: 'string' };
+  if (explain)
+    properties.prediction = { type: 'string', enum: ['replace-baseline', 'retain-baseline'] };
   const schema = {
     type: 'object',
     properties,
@@ -31,10 +32,7 @@ async function pick(prompt, field, options, explain = false) {
       const choice = JSON.parse(answer.slice(answer.indexOf('{'), answer.lastIndexOf('}') + 1));
       if (
         !options.includes(choice[field]) ||
-        (explain &&
-          (typeof choice.hypothesis !== 'string' ||
-            !choice.hypothesis.trim() ||
-            choice.hypothesis.length > 1600))
+        (explain && !properties.prediction.enum.includes(choice.prediction))
       )
         throw Error('Invalid choice');
       return choice;
@@ -63,7 +61,7 @@ if (action.mode === 'select') {
   }
   const choice = await pick(
     '你負責為 unlinux 選下一個尚待研究的效能問題。依已結案研究與程式碼選出一個候選，' +
-      '用繁體中文提出一個可由該量測推翻的預測，寫在 hypothesis。\n已有實測：' +
+      '預測同一題內候選策略會取代起始策略（replace-baseline）或保留起始策略（retain-baseline），寫入 prediction。\n已有實測：' +
       JSON.stringify(history).slice(-5000) +
       '\n候選：' +
       JSON.stringify(menu),
@@ -73,7 +71,7 @@ if (action.mode === 'select') {
   );
   topic = action.topics.find((t) => t.id === choice.topic);
   selection = {
-    hypothesis: choice.hypothesis,
+    prediction: choice.prediction,
     reason: topic.reason,
     parents: topic.parents,
     history: history.map((h) => ({ topic: h.topic, status: h.status, report: h.report })),
@@ -108,13 +106,29 @@ if (topic.id === 'file-index') {
 state.topic = topic.id;
 if (selection) {
   state.selection = selection;
-  // Keep model text on one quoted line and link the evidence used for topic selection.
-  const text = selection.hypothesis.replace(/\s+/g, ' ').replace(/[<>\[\]*_`#!|~\\]/g, '');
   const refs = selection.history.filter((h) => /^run-\d+-\d+$/.test(h.report));
+  const baseline = topic.id === 'file-index' ? 8 : 1;
+  md += '\n## 自動選題\n\n';
+  if (selection.prediction) {
+    const expectsChange = selection.prediction === 'replace-baseline';
+    md +=
+      'Pi 的事前預測：在此工作量下，研究結案時將' +
+      (expectsChange ? '採用其他策略取代' : '保留') +
+      '起始寬度 ' +
+      baseline +
+      '。\n\n';
+    if (state.status === 'converged')
+      md +=
+        '驗證結果：保留寬度 ' +
+        state.best +
+        '，' +
+        ((state.best !== baseline) === expectsChange ? '符合' : '未符合') +
+        '事前預測。\n\n';
+  } else if (selection.hypothesis) {
+    const text = selection.hypothesis.replace(/\s+/g, ' ').replace(/[<>\[\]*_`#!|~\\]/g, '');
+    md += '早期選題備註（自由文字）：\n\n> ' + text + '\n\n';
+  }
   md +=
-    '\n## 自動選題\n\nPi 的待驗證假設：\n\n> ' +
-    text +
-    '\n\n' +
     '[選題參考的專案程式](https://github.com/' +
     process.env.GITHUB_REPOSITORY +
     '/blob/' +
