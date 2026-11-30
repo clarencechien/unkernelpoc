@@ -33,8 +33,9 @@ async function evaluate(expression, source) {
   try {
     const result = ctx.evalCode(source);
     if (result.error) {
+      const detail = ctx.dump(result.error);
       result.error.dispose();
-      throw Error('JavaScript evaluation failed in QuickJS');
+      throw Error('QuickJS: ' + String(detail?.message || 'invalid expression').slice(0, 120));
     }
     let rows;
     try {

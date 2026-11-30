@@ -54,9 +54,14 @@ async function propose(prompt, properties, check) {
         )
           throw Error('Missing or oversized ' + name);
       }
+      for (const [field, spec] of Object.entries(properties)) {
+        if (spec.enum && !spec.enum.includes(plan[field]))
+          throw Error('Invalid value for ' + field);
+      }
       await check(plan);
       return plan;
     } catch (e) {
+      console.warn('Proposal rejected:', e.message.slice(0, 180));
       issue = '\n上一個方案無法執行，請修正。' + e.message.slice(0, 180);
     }
   }
@@ -131,7 +136,29 @@ try {
         if (!sizes.every((n) => traces[n].read.length + traces[n].hash.length > 0))
           throw Error('Include some read or hash operations at both scales');
       },
-    );
+    ).catch(async () => {
+      const plan = await propose(
+        '設計大型專案索引的可執行取樣規則。每個檔案都 stat；對每 period 個檔案的第一個，額外執行 extra。' +
+          '請選 period、extra，用繁體中文解釋 hypothesis。依據上次報告：' +
+          previous,
+        {
+          period: { type: 'integer', enum: [2, 3, 4, 5, 8, 10, 16, 32] },
+          extra: { type: 'string', enum: ['read', 'hash', 'read+hash'] },
+          hypothesis: textField,
+        },
+        (p) => {
+          p.workload =
+            'i % ' +
+            p.period +
+            ' === 0 ? ' +
+            JSON.stringify(['stat', ...p.extra.split('+')]) +
+            ' : ["stat"]';
+          p.form = 'structured';
+          return materialize(p.workload);
+        },
+      );
+      return plan;
+    });
   }
   const traces = await materialize(state.design.workload);
   const fingerprint = traceHash(traces);
@@ -180,6 +207,27 @@ try {
         if (!choices.includes(p.width)) throw Error('Select an untried width from the list');
         await compilePolicy(p.policy, p.width);
       },
+    ).catch(() =>
+      propose(
+        '根據耗時比較選擇新的批次策略。width 是索引批次，op 是要額外限制批次的操作，cap 是該操作每次處理的檔案上限。' +
+          '以繁體中文給 rationale。當前最佳 ' +
+          state.best +
+          '。候選 ' +
+          choices +
+          '。歷史 ' +
+          JSON.stringify(history),
+        {
+          width: { type: 'integer', enum: choices },
+          op: { type: 'string', enum: ['read', 'hash'] },
+          cap: { type: 'integer', enum: [8, 16, 32, 64, 128, 256, 512, 1000] },
+          rationale: textField,
+        },
+        (p) => {
+          p.policy = 'op === ' + JSON.stringify(p.op) + ' ? Math.min(w,' + p.cap + ') : w';
+          p.form = 'structured';
+          return compilePolicy(p.policy, p.width);
+        },
+      ),
     );
     const candidate = await compilePolicy(plan.policy, plan.width);
     const previous = state.rounds.find((r) => r.width === state.best);
@@ -256,6 +304,7 @@ for (const [i, r] of state.rounds.entries()) {
     ' 輪 · ' +
     labels[r.verdict] +
     '\n\n' +
+    (r.form === 'structured' ? 'Pi 選定規則，由執行器編譯策略。' : '') +
     r.rationale +
     '\n\n對照 w=' +
     r.against +

@@ -173,7 +173,7 @@ npm run dev
 
 [公開 HTML 實驗報告](https://clarencechien.github.io/unkernelpoc/research/) 會顯示最新量測與 Pi 筆記，點選目錄可分享單篇報告。公開頁只讀取研究報告；提交指令請使用 VPS 研究頁。
 
-**Research unlinux** 每週一 11:37（台北時間）及研究流程更新後執行，亦可從 Actions 手動啟動。預設的 `auto` 模式由 Pi 撰寫可執行的 JavaScript 工作量和批次策略。第一個研究目標是 100 與 1,000 檔的專案索引。Pi 能定義哪些檔案要讀取內容或計算雜湊，並依每輪數據為各種操作和檔案規模撰寫新的分批方式。工作量固定後，每輪都在 512 MiB ARM64 Alpine 客體重新執行對照與候選策略，逐位元組核對輸出。Pi 的程式在有時間及記憶體上限的 QuickJS 內產生操作清單，實驗執行器將清單轉成 `stat`、`cat`、`sha256sum` 客體操作。報告提供每輪程式、原始時間和判定。瀏覽器展開目錄及預覽頁面需另外量測。[公開報告](https://clarencechien.github.io/unkernelpoc/research/) · [研究 Action](https://github.com/clarencechien/unkernelpoc/actions/workflows/research.yml)
+**Research unlinux** 每週一 11:37（台北時間）及研究流程更新後執行，亦可從 Actions 手動啟動。預設的 `auto` 模式由 Pi 撰寫可執行的 JavaScript 工作量和批次策略。第一個研究目標是 100 與 1,000 檔的專案索引。Pi 能定義哪些檔案要讀取內容或計算雜湊，並依每輪數據為各種操作和檔案規模撰寫新的分批方式。若 Pi 的 JavaScript 經修正仍無法執行，它可用結構化欄位指定取樣或分批規則，由執行器編譯為運算式。工作量固定後，每輪都在 512 MiB ARM64 Alpine 客體重新執行對照與候選策略，逐位元組核對輸出。Pi 的程式在有時間及記憶體上限的 QuickJS 內產生操作清單，實驗執行器將清單轉成 `stat`、`cat`、`sha256sum` 客體操作。報告提供每輪程式、原始時間和判定。瀏覽器展開目錄及預覽頁面需另外量測。[公開報告](https://clarencechien.github.io/unkernelpoc/research/) · [研究 Action](https://github.com/clarencechien/unkernelpoc/actions/workflows/research.yml)
 
 每輪先暖機，再交替量五組配對。100 與 1,000 檔的耗時比以幾何平均等權計分，至少四組快逾 5% 才採用新策略。測過中等批次與上限 1,000 後，連續兩個不同候選都在至少四組未達改善門檻，且其中至少一個批次大小落在保留策略的 ±30% 內，研究才標記為局部收斂。每次最多六輪，跨次最多十二輪。若單次預算用完，下次排程從 Git 檢查點接續；若用完總輪數、候選用盡或連續三次執行失敗，則記錄為證據不足。結案後，同版本的排程會跳過模型及量測。手動選 `auto` 並勾選 `restart` 可開始新研究，量測程式或追蹤的客體程式版本變更也會重新開始。[Git 檢查點](https://github.com/clarencechien/unkernelpoc/blob/research-data/studies/file-index.json)
 
