@@ -20,6 +20,12 @@ on:
       - 'research/experiment.mjs'
       - 'research/adaptive.mjs'
       - 'research/study.mjs'
+      - 'research/agenda.mjs'
+      - 'research/auto.mjs'
+      - 'research/topic-*.mjs'
+      - 'public/snapshot.js'
+      - 'public/guest.js'
+      - 'public/vendor/httpd.gz'
       - 'research/package*.json'
       - 'research/catalog.mjs'
       - 'research/pi.mjs'
@@ -58,20 +64,13 @@ jobs:
         run: |
           echo "STUDY_KEY=$STUDY_KEY" >> "$GITHUB_ENV"
           echo "STUDY_RESTART=$STUDY_RESTART" >> "$GITHUB_ENV"
-          node --input-type=module <<'JS'
-          import fs from 'node:fs';
-          const path = 'study-data/studies/file-index.json';
-          const s = fs.existsSync(path) ? JSON.parse(fs.readFileSync(path,'utf8')) : {};
-          const active = process.env.RESEARCH_TOPIC !== 'auto' || process.env.STUDY_RESTART === 'true' ||
-            s.key !== process.env.STUDY_KEY || !['converged','inconclusive'].includes(s.status);
-          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'active=' + active + '\n');
-          JS
+          node research/agenda.mjs study-data
       - uses: actions/setup-node@v4
         if: steps.study.outputs.active == 'true'
         with:
           node-version: 24
       - if: steps.study.outputs.active == 'true'
-        run: npm ci && npm ci --prefix research --ignore-scripts && node --test research/tests/adaptive.mjs && npm run build
+        run: npm ci && npm ci --prefix research --ignore-scripts && node --test research/tests/adaptive.mjs research/tests/agenda.mjs && npm run build
       - name: Cache the CPU model
         if: steps.study.outputs.active == 'true' && env.HAS_MODEL_KEY == 'false'
         uses: actions/cache@v4
@@ -93,7 +92,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/notebook"
           if [ "$RESEARCH_TOPIC" = auto ]; then
-            node research/study.mjs study-data/studies/file-index.json "$RUNNER_TEMP/notebook" study-data
+            node research/auto.mjs study-data "$RUNNER_TEMP/notebook"
           else
             node research/experiment.mjs "$RUNNER_TEMP/notebook/report.md"
           fi
@@ -128,7 +127,7 @@ jobs:
           node ../research/publish.mjs "$RUNNER_TEMP/notebook"
           node ../research/catalog.mjs .
           git add reports report-index.json
-          if [ -f "$RUNNER_TEMP/notebook/study.json" ]; then git add studies/file-index.json; fi
+          if [ -f "$RUNNER_TEMP/notebook/study.json" ]; then git add studies/; fi
           if ! git diff --cached --quiet; then
             git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m "Record experiment $GITHUB_RUN_ID and refresh report index"
             for attempt in 1 2 3; do

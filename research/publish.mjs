@@ -1,5 +1,6 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { validId } from './agenda.mjs';
 import { verifiedReport } from './verified-report.mjs';
 
 const { GITHUB_RUN_ID: id, GITHUB_RUN_ATTEMPT: attempt } = process.env;
@@ -22,9 +23,12 @@ if (checkpoint !== undefined) {
     Buffer.byteLength(checkpoint) > 160000
   )
     throw Error('Invalid checkpoint');
-  report = verifiedReport(report, state);
+  const topic = state.topic ?? 'file-index';
+  if (!validId(topic)) throw Error('Invalid topic ID');
+  state.lastReport = 'run-' + id.padStart(14, '0') + '-' + attempt;
+  if (topic === 'file-index') report = verifiedReport(report, state);
   await mkdir('studies', { recursive: true });
-  await writeFile('studies/file-index.json', checkpoint);
+  await writeFile(join('studies', topic + '.json'), JSON.stringify(state, null, 2) + '\n');
 }
 await mkdir('reports', { recursive: true });
 await writeFile('reports/run-' + id.padStart(14, '0') + '-' + attempt + '.md', report, {
