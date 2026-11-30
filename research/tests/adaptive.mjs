@@ -23,11 +23,14 @@ test('noisy pairs, inadequate coverage and improvements cannot signal convergenc
   assert.equal(score([60, 80, 100, 110, 120]), 'uncertain');
   assert.equal(score([90, 98, 100, 110, 120]), 'no-gain');
   const rounds = [
-    { width: 750, verdict: 'improved' },
+    { width: 1000, verdict: 'improved' },
     { width: 100, verdict: 'no-gain' },
-    { width: 400, verdict: 'no-gain' },
+    { width: 750, verdict: 'no-gain' },
   ];
-  assert.ok(converged({ rounds }));
-  assert.ok(!converged({ rounds: rounds.slice(1) }));
-  assert.ok(!converged({ rounds: [...rounds, { width: 70, verdict: 'uncertain' }] }));
+  assert.ok(
+    !converged({ best: 1000, rounds: [rounds[0], rounds[1], { width: 64, verdict: 'no-gain' }] }),
+  );
+  assert.ok(converged({ best: 1000, rounds }));
+  assert.ok(!converged({ best: 1000, rounds: rounds.slice(1) }));
+  assert.ok(!converged({ best: 1000, rounds: [...rounds, { width: 70, verdict: 'uncertain' }] }));
 });

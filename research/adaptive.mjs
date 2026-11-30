@@ -176,10 +176,15 @@ export function assess(samples) {
 export function converged(state) {
   const widths = [8, ...state.rounds.map((r) => r.width)];
   return (
-    widths.some((n) => n >= 500) &&
+    widths.includes(1000) &&
+    state.rounds.slice(-2).some((r) => isNeighbor(r.width, state.best)) &&
     widths.some((n) => n > 32 && n < 500) &&
     state.rounds.length >= 3 &&
     state.rounds.slice(-2).every((r) => r.verdict === 'no-gain') &&
     state.rounds.at(-1).width !== state.rounds.at(-2).width
   );
+}
+
+export function isNeighbor(width, best) {
+  return width >= best * 0.7 && width <= best * 1.3;
 }

@@ -9,6 +9,7 @@ import {
   compilePolicy,
   compileWorkload,
   converged,
+  isNeighbor,
   measure,
   median,
   prepare,
@@ -74,8 +75,9 @@ function widths() {
   const tried = [8, ...state.rounds.map((r) => r.width)].sort((a, b) => a - b);
   if (tried.length === 1) return [512, 750, 1000];
   if (!tried.some((w) => w > 32 && w < 500)) return [64, 128, 250, 384];
+  if (!tried.includes(1000)) return [1000];
   const points = [4, ...tried, 1000];
-  return [
+  const candidates = [
     ...new Set([
       4,
       16,
@@ -86,11 +88,19 @@ function widths() {
       500,
       750,
       1000,
+      ...[0.72, 0.85, 1.15, 1.28]
+        .map((r) => Math.round(state.best * r))
+        .filter((w) => w >= 4 && w <= 1000),
       ...points.slice(1).map((v, i) => Math.round(Math.sqrt(v * points[i]))),
     ]),
   ].filter(
     (w) => !tried.includes(w) && tried.every((t) => Math.abs(t - w) >= Math.max(2, t * 0.1)),
   );
+  const neighbors = candidates.filter((w) => isNeighbor(w, state.best));
+  const last = state.rounds.at(-1);
+  if (neighbors.length && !(last.verdict === 'no-gain' && isNeighbor(last.width, state.best)))
+    return neighbors;
+  return candidates;
 }
 const perf = (samples) =>
   sizes.map((n) => [n, median(samples[n].reference), median(samples[n].candidate)]);
@@ -238,7 +248,7 @@ if (state.operations)
         .map(([op, k]) => op + ' × ' + k)
         .join('，');
 md +=
-  '\n\n## 逐輪結果\n\n以兩個規模等權的耗時比幾何平均評分。五組配對中至少四組加快超過 5% 才採用候選策略。探索到中、大批次後，連續兩個不同候選至少四組未達 5% 改善，即判為本工作量的局部收斂。其他情況繼續探索。\n';
+  '\n\n## 逐輪結果\n\n以兩個規模等權的耗時比幾何平均評分。五組配對中至少四組加快超過 5% 才採用候選策略。實測中等批次與上限 1,000 後，連續兩個不同候選（至少一個距保留批次大小不超過 30%）各有至少四組未達 5% 改善，即判為本工作量的局部收斂。其他情況繼續探索。\n';
 for (const [i, r] of state.rounds.entries()) {
   md +=
     '\n### 第 ' +
