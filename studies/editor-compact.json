@@ -1,0 +1,125 @@
+{
+  "key": "a851fc402251b1d9d468d787bc1379b2eef20cd62c20f23732fe6041b0fc5994",
+  "status": "converged",
+  "best": 8,
+  "rounds": [
+    {
+      "against": 1,
+      "width": 8,
+      "confirmation": false,
+      "samples": {
+        "reference": [
+          36.963427999995474,
+          39.58352400000149,
+          41.16445599999861,
+          48.30154900000343,
+          37.029364000001806
+        ],
+        "candidate": [
+          5.823739999999816,
+          6.090736999998626,
+          7.5574759999944945,
+          11.844123999995645,
+          7.135293999999703
+        ]
+      },
+      "verdict": "improved"
+    },
+    {
+      "against": 8,
+      "width": 4,
+      "confirmation": false,
+      "samples": {
+        "reference": [
+          7.013506999996025,
+          5.336777999997139,
+          6.111205000001064,
+          6.348025999999663,
+          6.054568999999901
+        ],
+        "candidate": [
+          14.217626000005112,
+          9.561314999999013,
+          12.502117000003636,
+          8.600364999998419,
+          10.174832999997307
+        ]
+      },
+      "verdict": "no-gain"
+    },
+    {
+      "against": 8,
+      "width": 2,
+      "confirmation": false,
+      "samples": {
+        "reference": [
+          7.940269000006083,
+          5.500686999999743,
+          5.606083000006038,
+          9.006644999994023,
+          7.219989999997779
+        ],
+        "candidate": [
+          20.423244999998133,
+          20.392564000001585,
+          16.880089000005682,
+          17.211545999998634,
+          18.54084299999522
+        ]
+      },
+      "verdict": "no-gain"
+    },
+    {
+      "against": 8,
+      "width": 4,
+      "confirmation": true,
+      "samples": {
+        "reference": [
+          6.5777259999958915,
+          6.243872000006377,
+          6.97071799999685,
+          6.812262999999803,
+          6.251673999999184
+        ],
+        "candidate": [
+          9.856939000004786,
+          9.006666000001132,
+          9.105898000001616,
+          9.280812000004516,
+          9.425816999995732
+        ]
+      },
+      "verdict": "no-gain"
+    }
+  ],
+  "failures": 0,
+  "sha": "adaeb275a11130c0e8db5e0c75fbccf112236052",
+  "topic": "editor-compact",
+  "selection": {
+    "prediction": "retain-baseline",
+    "history": [
+      {
+        "topic": "file-index",
+        "status": "converged",
+        "report": "run-00046346146661-1"
+      },
+      {
+        "topic": "preview-large",
+        "status": "converged",
+        "report": "run-00046363249503-1"
+      },
+      {
+        "topic": "editor-large",
+        "status": "converged",
+        "report": "run-00046362922723-1"
+      },
+      {
+        "topic": "folders-compact",
+        "status": "converged",
+        "report": "run-00046437533590-1"
+      }
+    ],
+    "selectedBy": "Pi"
+  },
+  "lastReport": "run-00047837858508-1"
+}
